@@ -1,0 +1,119 @@
+@baseUrl = http://localhost:5080
+@token = {{login.response.body.$.accessToken}}
+@profileId = {{me.response.body.$.profile.id}}
+
+### Liveness
+GET {{baseUrl}}/healthz
+
+### Readiness (checks the database)
+GET {{baseUrl}}/readyz
+
+### Register
+POST {{baseUrl}}/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "deneme@example.com",
+  "password": "uzun bir parola",
+  "displayName": "Deneme",
+  "timeZone": "Europe/Istanbul"
+}
+
+### Log in
+# @name login
+POST {{baseUrl}}/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "deneme@example.com",
+  "password": "uzun bir parola"
+}
+
+### Who am I (uses the access token from "Log in")
+# @name me
+GET {{baseUrl}}/v1/me
+Authorization: Bearer {{token}}
+
+### Add a medication with a schedule
+# @name medication
+POST {{baseUrl}}/v1/profiles/{{profileId}}/medications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Augmentin",
+  "form": "tablet",
+  "strength": "1000 mg",
+  "schedules": [
+    {
+      "startDate": "2026-12-01",
+      "doseAmount": 1,
+      "doseUnit": "tablet",
+      "instructions": "tok karnına",
+      "rule": { "kind": "daily", "times": ["08:00", "20:00"] }
+    }
+  ]
+}
+
+### List medications
+GET {{baseUrl}}/v1/profiles/{{profileId}}/medications
+Authorization: Bearer {{token}}
+
+### Calendar for a week
+GET {{baseUrl}}/v1/profiles/{{profileId}}/calendar?from=2026-12-01&to=2026-12-07
+Authorization: Bearer {{token}}
+
+### Mark the first planned dose as taken ("scheduledFor" is a dose's "at" from the calendar)
+# @name mark
+POST {{baseUrl}}/v1/profiles/{{profileId}}/dose-events
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "medicationId": "{{medication.response.body.$.id}}",
+  "scheduleId": "{{medication.response.body.$.schedules[0].id}}",
+  "scheduledFor": "2026-12-01T08:00:00+03:00",
+  "action": "taken"
+}
+
+### Undo that mark
+POST {{baseUrl}}/v1/profiles/{{profileId}}/dose-events
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "medicationId": "{{medication.response.body.$.id}}",
+  "scheduleId": "{{medication.response.body.$.schedules[0].id}}",
+  "scheduledFor": "2026-12-01T08:00:00+03:00",
+  "action": "undone",
+  "previousEventId": "{{mark.response.body.$.id}}"
+}
+
+### Medications taken when needed: last dose, earliest next dose, doses in the last 24 hours
+GET {{baseUrl}}/v1/profiles/{{profileId}}/as-needed
+Authorization: Bearer {{token}}
+
+### Dose history
+GET {{baseUrl}}/v1/profiles/{{profileId}}/dose-events?from=2026-11-01&to=2026-12-07
+Authorization: Bearer {{token}}
+
+### Delete the medication
+DELETE {{baseUrl}}/v1/medications/{{medication.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### Refresh (the refresh token from "Log in" stops working after this)
+# @name refresh
+POST {{baseUrl}}/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+### Log out (uses the refresh token from "Refresh")
+POST {{baseUrl}}/v1/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+}

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MediApp.Api/MediApp.Api.csproj" />
+    <Project Path="src/MediApp.Scheduling/MediApp.Scheduling.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MediApp.Api.Tests/MediApp.Api.Tests.csproj" />
+    <Project Path="tests/MediApp.Scheduling.Tests/MediApp.Scheduling.Tests.csproj" />
+  </Folder>
+</Solution>
