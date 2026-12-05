@@ -28,6 +28,17 @@ public sealed class RuleTests
         Assert.Equal(json, ScheduleRuleJson.Serialize(rule));
     }
 
+    [Fact]
+    public void Json_writes_a_daily_limit_only_when_it_is_set()
+    {
+        Assert.Equal(
+            """{"kind":"interval","everyHours":8,"firstDoseAt":"12:00","shiftOnLateDose":false,"maxDosesPerDay":2}""",
+            ScheduleRuleJson.Serialize(new IntervalRule(8, new LocalTime(12, 0), false, 2)));
+        Assert.Equal(
+            """{"kind":"interval","everyHours":8,"firstDoseAt":"12:00","shiftOnLateDose":false}""",
+            ScheduleRuleJson.Serialize(new IntervalRule(8, new LocalTime(12, 0), false)));
+    }
+
     [Theory]
     [InlineData("""{ "kind": "monthly", "times": ["08:00"] }""")]
     [InlineData("""{ "kind": "daily", "times": ["8 o'clock"] }""")]
@@ -44,6 +55,10 @@ public sealed class RuleTests
         new WeeklyRule([(IsoDayOfWeek)8], [new LocalTime(9, 0)]),
         new EveryNDaysRule(1, [new LocalTime(10, 0)]),
         new IntervalRule(0, new LocalTime(8, 0), false),
+        new IntervalRule(8, new LocalTime(12, 0), false, 0),
+        new IntervalRule(8, new LocalTime(12, 0), false, 4),
+        new IntervalRule(8, new LocalTime(12, 0), true, 2),
+        new IntervalRule(25, new LocalTime(12, 0), false, 1),
         new AsNeededRule(6, 0),
         new AsNeededRule(MinHoursBetween: 0),
         new AsNeededRule(MaxPerDay: 25),
@@ -65,6 +80,7 @@ public sealed class RuleTests
             new WeeklyRule([IsoDayOfWeek.Monday, IsoDayOfWeek.Friday], [new LocalTime(9, 0)]),
             new EveryNDaysRule(3, [new LocalTime(10, 0)]),
             new IntervalRule(12, new LocalTime(8, 0), true),
+            new IntervalRule(8, new LocalTime(12, 0), false, 2),
             new AsNeededRule(6, 4),
             new AsNeededRule(MinHoursBetween: 6),
             new AsNeededRule(MaxPerDay: 4),

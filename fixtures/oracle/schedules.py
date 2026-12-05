@@ -36,6 +36,12 @@ CASES = [
      "2026-12-01", None, {"kind": "everyNDays", "n": 3, "times": ["10:00"]}, "2026-12-05", "2026-12-12"),
     ("interval-every-8-hours", "8 saatte bir, ilk doz 07:00; doz gece yarısını geçer", IST, "2026-12-01", None,
      {"kind": "interval", "everyHours": 8, "firstDoseAt": "07:00", "shiftOnLateDose": True}, "2026-12-01", "2026-12-02"),
+    ("interval-daily-limit-two", "8 saatte bir, günde 2 doz: gece dozu planlanmaz", IST, "2026-12-01", None,
+     {"kind": "interval", "everyHours": 8, "firstDoseAt": "12:00", "shiftOnLateDose": False,
+      "maxDosesPerDay": 2}, "2026-12-01", "2026-12-02"),
+    ("interval-daily-limit-keeps-night-dose", "8 saatte bir, günde 3 doz: 04:00 dozu da planlanır", IST,
+     "2026-12-01", None, {"kind": "interval", "everyHours": 8, "firstDoseAt": "12:00", "shiftOnLateDose": False,
+                          "maxDosesPerDay": 3}, "2026-12-01", "2026-12-02"),
     ("interval-window-after-start", "12 saatte bir; sorgu başlangıçtan günler sonra", IST, "2026-12-01", None,
      EVERY_12_FIXED, "2026-12-05", "2026-12-05"),
     ("as-needed-has-no-planned-doses", "Gerektiğinde alınan ilacın planlı dozu yok", IST, "2026-12-01", None,
@@ -92,6 +98,21 @@ def expand(tz_name, start, end, rule, first_day, last_day, taken):
         at = resolve(start, time.fromisoformat(rule["firstDoseAt"]), tz).astimezone(timezone.utc)
         window_start = resolve(first, time(0), tz).astimezone(timezone.utc)
         window_end = resolve(last + timedelta(days=1), time(0), tz).astimezone(timezone.utc)
+        max_doses = rule.get("maxDosesPerDay")
+        if max_doses:
+            # The plan starts again at firstDoseAt every day and stops after the daily limit.
+            doses = []
+            day = first
+            while day <= last:
+                cycle_start = resolve(day, time.fromisoformat(rule["firstDoseAt"]), tz).astimezone(timezone.utc)
+                for i in range(max_doses):
+                    dose = cycle_start + step * i
+                    if dose >= window_end:
+                        break
+                    if dose >= window_start:
+                        doses.append(dose.astimezone(tz))
+                day += timedelta(days=1)
+            return doses
         shifts = rule.get("shiftOnLateDose") and taken
         doses = []
         while at < window_end:

@@ -89,14 +89,42 @@ public sealed record EveryNDaysRule(int N, IReadOnlyList<LocalTime> Times) : Sch
 /// Every N hours of elapsed time, starting on the start date at <see cref="FirstDoseAt"/>.
 /// Elapsed time is exact, so across a daylight saving change the clock time moves by an hour.
 /// <see cref="ShiftOnLateDose"/> is applied once dose events exist: a late dose then moves the ones after it.
+/// When <see cref="MaxDosesPerDay"/> is set, the plan starts again at <see cref="FirstDoseAt"/> every day and
+/// stops after that many doses, so a night dose can be left out. The daily limit fixes the times, so it cannot
+/// be combined with <see cref="ShiftOnLateDose"/>.
 /// </summary>
-public sealed record IntervalRule(int EveryHours, LocalTime FirstDoseAt, bool ShiftOnLateDose) : ScheduleRule
+public sealed record IntervalRule(
+    int EveryHours,
+    LocalTime FirstDoseAt,
+    bool ShiftOnLateDose,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MaxDosesPerDay = null) : ScheduleRule
 {
     public override IEnumerable<string> Validate()
     {
         if (EveryHours is < 1 or > 72)
         {
             yield return "EveryHours must be between 1 and 72.";
+        }
+
+        if (MaxDosesPerDay is { } max)
+        {
+            if (max is < 1 or > 24)
+            {
+                yield return "MaxDosesPerDay must be between 1 and 24.";
+            }
+            else if (EveryHours > 24)
+            {
+                yield return "MaxDosesPerDay needs an interval of 24 hours or less.";
+            }
+            else if (EveryHours is >= 1 and <= 24 && max > 24 / EveryHours)
+            {
+                yield return $"At most {24 / EveryHours} doses fit in a day at this interval.";
+            }
+
+            if (ShiftOnLateDose)
+            {
+                yield return "ShiftOnLateDose cannot be used with MaxDosesPerDay.";
+            }
         }
     }
 }

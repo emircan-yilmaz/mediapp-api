@@ -78,6 +78,12 @@ public static class Occurrences
         var windowStart = first.AtStartOfDayInZone(zone).ToInstant();
         var windowEnd = last.PlusDays(1).AtStartOfDayInZone(zone).ToInstant();
 
+        // A daily limit restarts the plan at FirstDoseAt every day, so one day cannot move the next.
+        if (rule.MaxDosesPerDay is { } maxDoses)
+        {
+            return EveryDayAtMost(rule, first, last, zone, maxDoses, windowStart, windowEnd);
+        }
+
         if (rule.ShiftOnLateDose && takenAt is { Count: > 0 })
         {
             return WalkFromStart(start, step, windowStart, windowEnd, zone, takenAt);
@@ -96,6 +102,39 @@ public static class Occurrences
         for (var at = start + step * skipped; at < windowEnd; at += step)
         {
             result.Add(at.InZone(zone));
+        }
+
+        return result;
+    }
+
+    // The same daily plan whatever happened yesterday: it starts at FirstDoseAt and stops after the limit.
+    private static List<ZonedDateTime> EveryDayAtMost(
+        IntervalRule rule,
+        LocalDate first,
+        LocalDate last,
+        DateTimeZone zone,
+        int maxDoses,
+        Instant windowStart,
+        Instant windowEnd)
+    {
+        var step = Duration.FromHours(rule.EveryHours);
+        var result = new List<ZonedDateTime>();
+        for (var day = first; day <= last; day = day.PlusDays(1))
+        {
+            var cycleStart = zone.ResolveLocal(day + rule.FirstDoseAt, Resolvers.LenientResolver).ToInstant();
+            for (var i = 0; i < maxDoses; i++)
+            {
+                var at = cycleStart + step * (long)i;
+                if (at >= windowEnd)
+                {
+                    break;
+                }
+
+                if (at >= windowStart)
+                {
+                    result.Add(at.InZone(zone));
+                }
+            }
         }
 
         return result;
