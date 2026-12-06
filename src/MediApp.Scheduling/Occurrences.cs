@@ -78,10 +78,12 @@ public static class Occurrences
         var windowStart = first.AtStartOfDayInZone(zone).ToInstant();
         var windowEnd = last.PlusDays(1).AtStartOfDayInZone(zone).ToInstant();
 
-        // A daily limit restarts the plan at FirstDoseAt every day, so one day cannot move the next.
+        // A daily limit restarts the plan at FirstDoseAt every day, so one day cannot move the next. The day before the
+        // window is planned too, because its last doses can fall after midnight.
         if (rule.MaxDosesPerDay is { } maxDoses)
         {
-            return EveryDayAtMost(rule, first, last, zone, maxDoses, windowStart, windowEnd);
+            var firstPlan = LocalDate.Max(first.PlusDays(-1), startDate);
+            return EveryDayAtMost(rule, firstPlan, last, zone, maxDoses, windowStart, windowEnd);
         }
 
         if (rule.ShiftOnLateDose && takenAt is { Count: > 0 })
