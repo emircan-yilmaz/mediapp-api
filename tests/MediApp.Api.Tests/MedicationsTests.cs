@@ -100,6 +100,34 @@ public sealed class MedicationsTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // Left out, these would silently become a tablet, year 1 or midnight.
+    [Theory]
+    [InlineData("""{ "name": "Parol" }""")]
+    [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "asNeeded" } }] }""")]
+    [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "2026-12-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "interval", "everyHours": 8, "shiftOnLateDose": false } }] }""")]
+    [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "2026-12-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "times": ["08:00"] } }] }""")]
+    public async Task Create_rejects_missing_fields(string request)
+    {
+        var (client, profileId) = await TestAccounts.SignUpAsync(factory);
+
+        var response = await client.PostAsync($"/v1/profiles/{profileId}/medications", Json(request), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "Augmentin", "form": "tablet" }""")]
+    [InlineData("""{ "name": "Augmentin", "archived": true }""")]
+    public async Task Update_rejects_missing_fields(string request)
+    {
+        var (client, profileId) = await TestAccounts.SignUpAsync(factory);
+        var medicationId = await CreateAsync(client, profileId, Augmentin);
+
+        var response = await client.PutAsync($"/v1/medications/{medicationId}", Json(request), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task Other_accounts_get_not_found()
     {

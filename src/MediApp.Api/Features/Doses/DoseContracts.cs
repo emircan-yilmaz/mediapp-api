@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MediApp.Api.Features.Doses;
 
@@ -8,7 +9,7 @@ public sealed record RecordDoseRequest(
     Guid MedicationId,
     Guid? ScheduleId,
     DateTimeOffset? ScheduledFor,
-    DoseAction Action,
+    [property: JsonRequired] DoseAction Action,
     DateTimeOffset? OccurredAt,
     Guid? PreviousEventId,
     DoseEventSource Source = DoseEventSource.App) : IValidatableObject

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using MediApp.Scheduling;
 
 namespace MediApp.Api.Features.Medications;
@@ -7,7 +8,7 @@ namespace MediApp.Api.Features.Medications;
 public sealed record CreateMedicationRequest(
     Guid? Id,
     [StringLength(100, MinimumLength = 1)] string Name,
-    MedicationForm Form,
+    [property: JsonRequired] MedicationForm Form,
     [StringLength(50)] string? Strength,
     [StringLength(500)] string? Notes,
     [RegularExpression("^#[0-9A-Fa-f]{6}$")] string? Color,
@@ -18,19 +19,19 @@ public sealed record CreateMedicationRequest(
 
 public sealed record UpdateMedicationRequest(
     [StringLength(100, MinimumLength = 1)] string Name,
-    MedicationForm Form,
+    [property: JsonRequired] MedicationForm Form,
     [StringLength(50)] string? Strength,
     [StringLength(500)] string? Notes,
     [RegularExpression("^#[0-9A-Fa-f]{6}$")] string? Color,
     DateOnly? ExpiryDate,
     DateOnly? OpenedOn,
     [Range(1, 3650)] int? DiscardDaysAfterOpening,
-    bool Archived);
+    [property: JsonRequired] bool Archived);
 
 // Id is only read when the schedule is created.
 public sealed record ScheduleRequest(
     Guid? Id,
-    DateOnly StartDate,
+    [property: JsonRequired] DateOnly StartDate,
     DateOnly? EndDate,
     [Range(0.01, 1000)] decimal DoseAmount,
     [StringLength(32, MinimumLength = 1)] string DoseUnit,

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MediApp.Api.Features.Appointments;
 
@@ -8,17 +9,16 @@ public sealed record AppointmentRequest(
     [StringLength(100, MinimumLength = 1)] string Title,
     [StringLength(200)] string? Location,
     [StringLength(500)] string? Notes,
-    DateTimeOffset StartsAt,
+    [property: JsonRequired] DateTimeOffset StartsAt,
     [MaxLength(5)] IReadOnlyList<int>? ReminderMinutes) : IValidatableObject
 {
     private const int MaxReminderMinutes = 30 * 24 * 60;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        // A missing StartsAt arrives as year 1.
         if (StartsAt.Year is < 2000 or > 2100)
         {
-            yield return new ValidationResult("StartsAt is required and must be between 2000 and 2100.", [nameof(StartsAt)]);
+            yield return new ValidationResult("StartsAt must be between 2000 and 2100.", [nameof(StartsAt)]);
         }
 
         if (ReminderMinutes is null)

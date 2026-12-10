@@ -82,7 +82,7 @@ public sealed record EveryNDaysRule(int N, IReadOnlyList<LocalTime> Times) : Sch
 // Elapsed hours, so clock times move with daylight saving. A daily limit restarts at FirstDoseAt.
 public sealed record IntervalRule(
     int EveryHours,
-    LocalTime FirstDoseAt,
+    [property: JsonRequired] LocalTime FirstDoseAt,
     bool ShiftOnLateDose,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MaxDosesPerDay = null) : ScheduleRule
 {

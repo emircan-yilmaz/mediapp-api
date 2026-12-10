@@ -162,6 +162,7 @@ public sealed class DoseEventsTests(ApiFactory factory)
             new { medicationId, scheduleId, scheduledFor = "2026-01-01T09:00:00+03:00", action = "taken" },
             new { medicationId, scheduleId, scheduledFor = Morning, action = "undone" },
             new { medicationId, action = "skipped" },
+            new { medicationId, scheduleId, scheduledFor = Morning },
             new { medicationId, scheduleId, scheduledFor = Morning, action = "taken", occurredAt = "2099-01-01T08:00:00+03:00" },
         ];
 
