@@ -13,14 +13,9 @@ namespace MediApp.Api.Features.Doses;
 [ApiController]
 [Authorize]
 [Route("v1/profiles/{profileId:guid}/dose-events")]
-public sealed class DoseEventsController(AppDbContext db, ProfileAccess access, DoseRecorder recorder, DoseLedger ledger)
-    : ControllerBase
+public sealed class DoseEventsController(
+    AppDbContext db, ProfileAccessService access, DoseRecordingService recorder, DoseHistoryService history) : ControllerBase
 {
-    /// <summary>
-    /// Marks a dose as taken or skipped, corrects a mark or undoes it. Each event names the event it replaces
-    /// (<c>previousEventId</c>); when that is no longer the dose's latest event, someone else changed the dose
-    /// first and the answer is 409 with the dose's current event.
-    /// </summary>
     [HttpPost]
     [ProducesResponseType<DoseEventResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<DoseEventResponse>(StatusCodes.Status200OK)]
@@ -48,7 +43,6 @@ public sealed class DoseEventsController(AppDbContext db, ProfileAccess access, 
         };
     }
 
-    /// <summary>Every event between two dates (both included), corrections and undos too, in the order they happened.</summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<DoseEventResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -75,13 +69,13 @@ public sealed class DoseEventsController(AppDbContext db, ProfileAccess access, 
             .OrderBy(e => e.OccurredAt)
             .ThenBy(e => e.CreatedAt)
             .ToListAsync(ct);
-        var names = await ledger.NamesAsync(events.Select(e => e.RecordedByUserId), ct);
+        var names = await history.NamesAsync(events.Select(e => e.RecordedByUserId), ct);
 
         return Ok(events.Select(e => e.ToResponse(zone, names)).ToList());
     }
 
     private async Task<DoseEventResponse> ToResponseAsync(DoseEvent doseEvent, DateTimeZone zone, CancellationToken ct) =>
-        doseEvent.ToResponse(zone, await ledger.NamesAsync([doseEvent.RecordedByUserId], ct));
+        doseEvent.ToResponse(zone, await history.NamesAsync([doseEvent.RecordedByUserId], ct));
 
     private async Task<ActionResult> ConflictAsync(DoseEvent? latest, DateTimeZone zone, CancellationToken ct)
     {

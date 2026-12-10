@@ -14,7 +14,6 @@ public enum DoseAction
     [JsonStringEnumMemberName("taken")] Taken,
     [JsonStringEnumMemberName("skipped")] Skipped,
 
-    /// <summary>Takes back the event it replaces, leaving the dose unmarked.</summary>
     [JsonStringEnumMemberName("undone")] Undone,
 }
 
@@ -26,10 +25,7 @@ public enum DoseEventSource
     [JsonStringEnumMemberName("widget")] Widget,
 }
 
-/// <summary>
-/// Something done to a dose. Events are never changed: a correction or an undo is a new event that names
-/// the one it replaces, so each dose's history is a single line that ends in its current state.
-/// </summary>
+// Append-only. A correction or undo is a new event that names the one it replaces.
 public sealed class DoseEvent
 {
     public Guid Id { get; init; }
@@ -37,12 +33,12 @@ public sealed class DoseEvent
     public Guid MedicationId { get; init; }
     public Guid? ScheduleId { get; init; }
 
-    /// <summary>The planned dose this event is about; null for a dose taken outside the plan.</summary>
+    // null for a dose taken outside the plan.
     public Instant? ScheduledFor { get; init; }
 
     public DoseAction Action { get; init; }
 
-    /// <summary>When the dose was taken; for other actions, when the event was recorded.</summary>
+    // When the dose was taken; for other actions, when it was recorded.
     public Instant OccurredAt { get; init; }
 
     public Guid? PreviousEventId { get; init; }
@@ -68,8 +64,7 @@ public sealed class DoseEventConfiguration : IEntityTypeConfiguration<DoseEvent>
             .HasConversion(source => source.ToString().ToLowerInvariant(), value => Enum.Parse<DoseEventSource>(value, true))
             .HasMaxLength(16);
 
-        // A planned dose has a single first mark, and an event can be replaced only once. Together they keep
-        // each dose's history a single line: of two people marking the same dose, only one can succeed.
+        // One first mark per dose and one replacement per event, so two people can't both mark a dose.
         builder.HasIndex(e => new { e.ScheduleId, e.ScheduledFor }, "FirstMark")
             .IsUnique()
             .HasFilter("previous_event_id IS NULL AND scheduled_for IS NOT NULL")

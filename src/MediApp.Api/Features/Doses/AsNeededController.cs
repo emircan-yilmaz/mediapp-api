@@ -11,15 +11,9 @@ namespace MediApp.Api.Features.Doses;
 [ApiController]
 [Authorize]
 [Route("v1/profiles/{profileId:guid}/as-needed")]
-public sealed class AsNeededController(AppDbContext db, ProfileAccess access, DoseLedger ledger, IClock clock) : ControllerBase
+public sealed class AsNeededController(
+    AppDbContext db, ProfileAccessService access, DoseHistoryService history, IClock clock) : ControllerBase
 {
-    /// <summary>
-    /// Medications taken when needed, each with where it stands now: the last dose, when the next one fits the
-    /// limits and how many were taken in the last 24 hours. Every dose of the medication counts, planned or not.
-    /// Only the limits the user entered apply; with none, nextAllowedAt and canTakeNow are null and the status only
-    /// tells the last dose and the count. A dose outside the limits can still be recorded; warning about it is the
-    /// app's job.
-    /// </summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<AsNeededResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -40,11 +34,12 @@ public sealed class AsNeededController(AppDbContext db, ProfileAccess access, Do
             .Where(m => m.ProfileId == profileId && m.ArchivedAt == null)
             .OrderBy(m => m.Name)
             .ToListAsync(ct);
-        var latest = DoseLedger.Latest(await ledger.EventsOfAsync(medications.Select(m => m.Id).ToList(), ct));
+        var latest = DoseHistoryService.Latest(await history.EventsOfAsync(medications.Select(m => m.Id).ToList(), ct));
 
         var result = new List<AsNeededResponse>();
         foreach (var medication in medications)
         {
+            // Every taken dose counts toward the limits, planned or not.
             var takenAt = latest
                 .Where(e => e.MedicationId == medication.Id && e.Action == DoseAction.Taken)
                 .Select(e => e.OccurredAt)
@@ -75,20 +70,3 @@ public sealed class AsNeededController(AppDbContext db, ProfileAccess access, Do
         return Ok(result);
     }
 }
-
-/// <param name="MinHoursBetween">Null when the user did not enter this limit.</param>
-/// <param name="MaxPerDay">Null when the user did not enter this limit.</param>
-/// <param name="NextAllowedAt">When the next dose first fits the limits; null when it fits now or there are no limits.</param>
-/// <param name="CanTakeNow">
-/// True when a dose now would stay within the limits. Null when no limit was entered: the app must not say a dose is fine.
-/// </param>
-public sealed record AsNeededResponse(
-    Guid MedicationId,
-    string MedicationName,
-    Guid ScheduleId,
-    int? MinHoursBetween,
-    int? MaxPerDay,
-    DateTimeOffset? LastTakenAt,
-    DateTimeOffset? NextAllowedAt,
-    int TakenInLast24Hours,
-    bool? CanTakeNow);

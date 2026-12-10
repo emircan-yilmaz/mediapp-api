@@ -7,23 +7,15 @@ using Npgsql;
 
 namespace MediApp.Api.Features.Doses;
 
-/// <summary>
-/// Records dose events: checks that an event makes sense and that it builds on the dose's latest event, then
-/// saves it. It knows nothing about HTTP, so a sync endpoint can record a batch of events by the same rules.
-/// </summary>
-public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock clock)
+public sealed class DoseRecordingService(AppDbContext db, DoseHistoryService history, IClock clock)
 {
     private static readonly Duration ClockTolerance = Duration.FromMinutes(5);
 
-    /// <summary>
-    /// Records one event on <paramref name="profile"/>. The caller has checked that the account may change the
-    /// profile, and the request has passed its own validation (model binding runs it for every endpoint that
-    /// takes one).
-    /// </summary>
+    // Callers check access to the profile first.
     public async Task<DoseRecordResult> RecordAsync(
         Profile profile, RecordDoseRequest request, Guid recordedBy, CancellationToken ct)
     {
-        // A retry of an event that already arrived gets the same answer.
+        // A retry gets the same answer.
         if (await FindAsync(profile.Id, request.Id, ct) is { } existing)
         {
             return new DoseRecordResult.AlreadyRecorded(existing);
@@ -48,16 +40,15 @@ public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock cloc
         }
 
         Instant? scheduledFor = request.ScheduledFor is { } planned ? Instant.FromDateTimeOffset(planned) : null;
-        if (scheduledFor is { } dose && !await ledger.IsPlannedAsync(schedule!, profile.TimeZone, dose, ct))
+        if (scheduledFor is { } dose && !await history.IsPlannedAsync(schedule!, profile.TimeZone, dose, ct))
         {
             return new DoseRecordResult.Invalid(nameof(request.ScheduledFor), "This is not a planned dose of the schedule.");
         }
 
-        // The dose's latest event, which the client has to know about before it may change the dose.
         DoseEvent? latest;
         if (scheduledFor is { } plannedDose)
         {
-            latest = await ledger.LatestForDoseAsync(schedule!.Id, plannedDose, ct);
+            latest = await history.LatestForDoseAsync(schedule!.Id, plannedDose, ct);
         }
         else if (request.PreviousEventId is { } previousId)
         {
@@ -69,7 +60,7 @@ public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock cloc
                     nameof(request.PreviousEventId), "There is no such extra dose of this medication.");
             }
 
-            latest = await ledger.LatestFromAsync(previous, ct);
+            latest = await history.LatestFromAsync(previous, ct);
         }
         else
         {
@@ -78,8 +69,7 @@ public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock cloc
 
         if (latest?.Id != request.PreviousEventId)
         {
-            // A retry that arrives while its first copy is being saved misses it in the check at the top, then
-            // finds the dose changed. That change may be the event itself, so a retry still gets the same answer.
+            // A retry misses its first copy in the check above while that is still being saved.
             return await FindAsync(profile.Id, request.Id, ct) is { } justSaved
                 ? new DoseRecordResult.AlreadyRecorded(justSaved)
                 : new DoseRecordResult.Conflict(latest);
@@ -121,8 +111,7 @@ public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock cloc
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // Someone else changed the dose (or sent this very event) a moment earlier. The event stays unsaved;
-            // it is let go so that a later save in the same request does not try it again.
+            // Otherwise a later save in this request would try it again.
             db.Entry(doseEvent).State = EntityState.Detached;
             if (await FindAsync(profile.Id, request.Id, ct) is { } sameEvent)
             {
@@ -130,8 +119,8 @@ public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock cloc
             }
 
             var winner = scheduledFor is { } contested
-                ? await ledger.LatestForDoseAsync(schedule!.Id, contested, ct)
-                : latest is null ? null : await ledger.LatestFromAsync(latest, ct);
+                ? await history.LatestForDoseAsync(schedule!.Id, contested, ct)
+                : latest is null ? null : await history.LatestFromAsync(latest, ct);
             return new DoseRecordResult.Conflict(winner);
         }
 
@@ -144,21 +133,13 @@ public sealed class DoseRecorder(AppDbContext db, DoseLedger ledger, IClock cloc
             : null;
 }
 
-/// <summary>What became of a dose event sent to <see cref="DoseRecorder"/>: one of the cases nested below.</summary>
 public abstract record DoseRecordResult
 {
-    /// <summary>The event was saved.</summary>
     public sealed record Recorded(DoseEvent Event) : DoseRecordResult;
 
-    /// <summary>An event with the same id had already arrived. This is that event; nothing new was saved.</summary>
     public sealed record AlreadyRecorded(DoseEvent Event) : DoseRecordResult;
 
-    /// <summary>
-    /// The event does not build on the dose's latest event: someone changed the dose first. <c>Current</c> is the
-    /// dose's latest event, or null when nothing is recorded for the dose.
-    /// </summary>
     public sealed record Conflict(DoseEvent? Current) : DoseRecordResult;
 
-    /// <summary>The event breaks a rule. <c>Field</c> names the request field at fault; nothing was saved.</summary>
     public sealed record Invalid(string Field, string Message) : DoseRecordResult;
 }

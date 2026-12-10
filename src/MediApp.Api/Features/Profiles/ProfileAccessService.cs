@@ -6,13 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediApp.Api.Features.Profiles;
 
-/// <summary>Decides, from profile_members, what an account may do on a profile.</summary>
-public sealed class ProfileAccess(AppDbContext db)
+public sealed class ProfileAccessService(AppDbContext db)
 {
-    /// <summary>
-    /// Null when the account may go ahead. Otherwise the response to return: 404 when it has no access at all,
-    /// so it cannot even learn that the profile exists, and 403 when it may only look.
-    /// </summary>
+    // null means allowed.
     public async Task<ActionResult?> CheckAsync(Guid profileId, ClaimsPrincipal user, bool edit, CancellationToken ct)
     {
         var userId = user.GetUserId();
@@ -22,6 +18,7 @@ public sealed class ProfileAccess(AppDbContext db)
 
         if (member is null)
         {
+            // 404 instead of 403, so strangers can't learn the profile exists.
             return new NotFoundResult();
         }
 

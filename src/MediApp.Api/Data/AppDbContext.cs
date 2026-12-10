@@ -22,7 +22,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
 
-        // Plain names instead of Identity's AspNetUsers, AspNetUserClaims, EmailIndex, ...
+        // Plain names instead of Identity's AspNetUsers, EmailIndex, ...
         builder.Entity<AppUser>(user =>
         {
             user.ToTable("users");

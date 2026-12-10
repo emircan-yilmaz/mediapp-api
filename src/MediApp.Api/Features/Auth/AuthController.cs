@@ -9,12 +9,11 @@ namespace MediApp.Api.Features.Auth;
 [Route("v1/auth")]
 [EnableRateLimiting(AuthSetup.RateLimitPolicy)]
 public sealed class AuthController(
-    Registration registration,
+    RegistrationService registration,
     UserManager<AppUser> userManager,
     SignInManager<AppUser> signInManager,
     TokenService tokens) : ControllerBase
 {
-    /// <summary>Creates an account and the person's own profile, then signs in.</summary>
     [HttpPost("register")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -57,7 +56,6 @@ public sealed class AuthController(
         return await tokens.StartSessionAsync(user, ct);
     }
 
-    /// <summary>Trades a refresh token for new tokens. The old refresh token stops working.</summary>
     [HttpPost("refresh")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -74,7 +72,6 @@ public sealed class AuthController(
         return session;
     }
 
-    /// <summary>Ends the session the refresh token belongs to.</summary>
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Logout(RefreshRequest request, CancellationToken ct)
@@ -83,7 +80,6 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    /// <summary>A 400 that puts each of Identity's errors under the request field it is about.</summary>
     private ActionResult Invalid(IEnumerable<IdentityError> errors)
     {
         foreach (var error in errors)

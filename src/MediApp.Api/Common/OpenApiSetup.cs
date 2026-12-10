@@ -9,10 +9,6 @@ public static class OpenApiSetup
 {
     private const string BearerScheme = "Bearer";
 
-    /// <summary>
-    /// The OpenAPI document, with the endpoints that need an access token marked as such,
-    /// so Postman, Apidog and generated clients know where to send it.
-    /// </summary>
     public static IServiceCollection AddApiDocumentation(this IServiceCollection services) =>
         services.AddOpenApi(options =>
         {
@@ -25,8 +21,7 @@ public static class OpenApiSetup
                     Description = "Medication reminders and dose tracking.",
                 };
 
-                // Tools like Apidog join the server URL and the path with a slash of their own, so a trailing
-                // slash here turns /v1/auth/register into //v1/auth/register, which matches no route.
+                // Apidog adds its own slash, so a trailing one here would make //v1/...
                 foreach (var server in document.Servers ?? [])
                 {
                     server.Url = server.Url?.TrimEnd('/');
@@ -44,8 +39,7 @@ public static class OpenApiSetup
                 return Task.CompletedTask;
             });
 
-            // Times of day in schedule rules are "HH:mm" strings on the wire. Lists of them need the item
-            // schema set by hand: the generator drops it for types that have their own JSON converter.
+            // The generator drops the item schema for types with their own JSON converter.
             options.AddSchemaTransformer((schema, context, _) =>
             {
                 if (context.JsonTypeInfo.Type == typeof(LocalTime))

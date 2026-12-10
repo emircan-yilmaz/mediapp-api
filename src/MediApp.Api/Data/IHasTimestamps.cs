@@ -2,7 +2,7 @@ using NodaTime;
 
 namespace MediApp.Api.Data;
 
-/// <summary>Rows whose created_at and updated_at are filled in by <see cref="TimestampInterceptor"/>.</summary>
+// Filled in by TimestampInterceptor.
 public interface IHasTimestamps
 {
     Instant CreatedAt { get; set; }

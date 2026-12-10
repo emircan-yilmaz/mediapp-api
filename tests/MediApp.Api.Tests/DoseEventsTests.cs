@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace MediApp.Api.Tests;
 
-/// <summary>Doses in January 2026 are always in the past and doses in 2099 always ahead, whatever day the tests run.</summary>
+// January 2026 is always past and 2099 always ahead, whatever day the tests run.
 [Collection(ApiCollection.Name)]
 public sealed class DoseEventsTests(ApiFactory factory)
 {

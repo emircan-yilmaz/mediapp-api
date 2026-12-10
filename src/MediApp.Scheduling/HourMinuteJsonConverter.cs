@@ -5,7 +5,6 @@ using NodaTime.Text;
 
 namespace MediApp.Scheduling;
 
-/// <summary>Reads and writes times of day as "HH:mm", the form schedule rules use.</summary>
 public sealed class HourMinuteJsonConverter : JsonConverter<LocalTime>
 {
     private static readonly LocalTimePattern Pattern = LocalTimePattern.CreateWithInvariantCulture("HH:mm");

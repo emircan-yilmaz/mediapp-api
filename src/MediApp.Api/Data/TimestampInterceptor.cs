@@ -4,9 +4,6 @@ using NodaTime;
 
 namespace MediApp.Api.Data;
 
-/// <summary>
-/// Fills in created_at and updated_at on every save, so no code path can forget them.
-/// </summary>
 public sealed class TimestampInterceptor(IClock clock) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

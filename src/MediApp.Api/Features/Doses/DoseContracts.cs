@@ -2,11 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MediApp.Api.Features.Doses;
 
-/// <param name="Id">Optional. Sending the same id again returns the event already recorded, so retries are safe.</param>
-/// <param name="ScheduleId">Required for a planned dose; optional for a dose taken outside the plan.</param>
-/// <param name="ScheduledFor">The planned dose, exactly as the calendar gave it. Leave out for a dose outside the plan.</param>
-/// <param name="OccurredAt">When the dose was taken. Defaults to now; only read for "taken".</param>
-/// <param name="PreviousEventId">The latest event the client knows for this dose. Leave out when it knows none.</param>
+// Id makes retries safe. PreviousEventId is the latest event the client knows for the dose.
 public sealed record RecordDoseRequest(
     Guid? Id,
     Guid MedicationId,
@@ -41,8 +37,6 @@ public sealed record RecordDoseRequest(
     }
 }
 
-/// <param name="ScheduledFor">The planned dose, in the profile's time zone.</param>
-/// <param name="OccurredAt">When the dose was taken (or the event recorded), in the profile's time zone.</param>
 public sealed record DoseEventResponse(
     Guid Id,
     Guid MedicationId,
@@ -55,5 +49,16 @@ public sealed record DoseEventResponse(
     DoseEventSource Source,
     DateTimeOffset RecordedAt);
 
-/// <param name="Name">The display name of the person's own profile.</param>
 public sealed record RecordedBy(Guid UserId, string Name);
+
+// CanTakeNow is null when no limit was entered; the app must not say a dose is fine then.
+public sealed record AsNeededResponse(
+    Guid MedicationId,
+    string MedicationName,
+    Guid ScheduleId,
+    int? MinHoursBetween,
+    int? MaxPerDay,
+    DateTimeOffset? LastTakenAt,
+    DateTimeOffset? NextAllowedAt,
+    int TakenInLast24Hours,
+    bool? CanTakeNow);

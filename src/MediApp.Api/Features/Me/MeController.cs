@@ -11,7 +11,6 @@ namespace MediApp.Api.Features.Me;
 [Authorize]
 public sealed class MeController(AppDbContext db) : ControllerBase
 {
-    /// <summary>Returns the signed-in account and its own profile.</summary>
     [HttpGet]
     [ProducesResponseType<MeResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

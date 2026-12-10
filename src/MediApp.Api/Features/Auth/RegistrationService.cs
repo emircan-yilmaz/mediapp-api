@@ -7,11 +7,8 @@ using Npgsql;
 
 namespace MediApp.Api.Features.Auth;
 
-/// <summary>
-/// Opens an account: the Identity user, the person's own profile with its owner membership and the first
-/// session, all in one transaction (decision 15). It knows nothing about HTTP.
-/// </summary>
-public sealed class Registration(AppDbContext db, UserManager<AppUser> userManager, TokenService tokens, IClock clock)
+public sealed class RegistrationService(
+    AppDbContext db, UserManager<AppUser> userManager, TokenService tokens, IClock clock)
 {
     public async Task<RegistrationResult> RegisterAsync(RegisterRequest request, CancellationToken ct)
     {
@@ -25,7 +22,7 @@ public sealed class Registration(AppDbContext db, UserManager<AppUser> userManag
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // Two registrations with the same email arrived at the same moment.
+            // Two registrations with the same email at the same moment.
             return new RegistrationResult.EmailTaken();
         }
 
@@ -55,7 +52,7 @@ public sealed class Registration(AppDbContext db, UserManager<AppUser> userManag
             CreatedAt = clock.GetCurrentInstant(),
         });
 
-        // Saves the profile together with the first refresh token, inside the same transaction.
+        // Saves the profile too.
         var session = await tokens.StartSessionAsync(user, ct);
         await transaction.CommitAsync(ct);
 
@@ -63,15 +60,11 @@ public sealed class Registration(AppDbContext db, UserManager<AppUser> userManag
     }
 }
 
-/// <summary>What became of a registration: one of the cases nested below. Only a registered account is saved.</summary>
 public abstract record RegistrationResult
 {
-    /// <summary>The account and its own profile exist, and the first session has started.</summary>
     public sealed record Registered(AuthResponse Session) : RegistrationResult;
 
-    /// <summary>Another account already uses the email.</summary>
     public sealed record EmailTaken : RegistrationResult;
 
-    /// <summary>Identity refused the email or the password.</summary>
     public sealed record Invalid(IReadOnlyList<IdentityError> Errors) : RegistrationResult;
 }

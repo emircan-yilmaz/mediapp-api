@@ -3,7 +3,6 @@ using NodaTime;
 
 namespace MediApp.Api.Common;
 
-/// <summary>Accepts IANA time zone ids such as "Europe/Istanbul".</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
 public sealed class IanaTimeZoneAttribute() : ValidationAttribute("{0} must be an IANA time zone such as Europe/Istanbul.")
 {

@@ -11,9 +11,8 @@ namespace MediApp.Api.Features.Medications;
 [ApiController]
 [Authorize]
 [Route("v1")]
-public sealed class SchedulesController(AppDbContext db, ProfileAccess access, IClock clock) : ControllerBase
+public sealed class SchedulesController(AppDbContext db, ProfileAccessService access, IClock clock) : ControllerBase
 {
-    /// <summary>Adds a schedule to a medication, for example when the dose changes from a date on.</summary>
     [HttpPost("medications/{medicationId:guid}/schedules")]
     [ProducesResponseType<ScheduleResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -50,7 +49,6 @@ public sealed class SchedulesController(AppDbContext db, ProfileAccess access, I
         return Created($"/v1/schedules/{schedule.Id}", schedule.ToResponse());
     }
 
-    /// <summary>Replaces the schedule. To change a dose from a date on, end this schedule and add a new one.</summary>
     [HttpPut("schedules/{id:guid}")]
     [ProducesResponseType<ScheduleResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

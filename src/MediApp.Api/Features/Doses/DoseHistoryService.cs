@@ -6,10 +6,9 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Doses;
 
-/// <summary>Reads dose events and works out the current state of each dose.</summary>
-public sealed class DoseLedger(AppDbContext db)
+public sealed class DoseHistoryService(AppDbContext db)
 {
-    /// <summary>The last event of every history line: the ones no other event replaces.</summary>
+    // The events no other event replaces.
     public static List<DoseEvent> Latest(IEnumerable<DoseEvent> events)
     {
         var all = events.ToList();
@@ -17,16 +16,16 @@ public sealed class DoseLedger(AppDbContext db)
         return all.Where(e => !replaced.Contains(e.Id)).ToList();
     }
 
-    /// <summary>When each planned dose was taken, keyed by its planned instant; what the engine needs to shift a plan.</summary>
+    // Planned time to taken time.
     public static Dictionary<Instant, Instant> TakenAt(IEnumerable<DoseEvent> latestOfOneSchedule) =>
         latestOfOneSchedule
             .Where(e => e.Action == DoseAction.Taken && e.ScheduledFor is not null)
             .ToDictionary(e => e.ScheduledFor!.Value, e => e.OccurredAt);
 
+    // shortcut: reads the whole history since a late interval dose moves later ones; limit it when it grows.
     public Task<List<DoseEvent>> EventsOfAsync(IReadOnlyCollection<Guid> medicationIds, CancellationToken ct) =>
         db.DoseEvents.AsNoTracking().Where(e => medicationIds.Contains(e.MedicationId)).ToListAsync(ct);
 
-    /// <summary>The current event of a planned dose, or null when nothing was ever recorded for it.</summary>
     public async Task<DoseEvent?> LatestForDoseAsync(Guid scheduleId, Instant scheduledFor, CancellationToken ct)
     {
         var events = await db.DoseEvents
@@ -36,7 +35,6 @@ public sealed class DoseLedger(AppDbContext db)
         return Latest(events).SingleOrDefault();
     }
 
-    /// <summary>Follows a history line from <paramref name="start"/> to its current event.</summary>
     public async Task<DoseEvent> LatestFromAsync(DoseEvent start, CancellationToken ct)
     {
         var current = start;
@@ -48,7 +46,6 @@ public sealed class DoseLedger(AppDbContext db)
         return current;
     }
 
-    /// <summary>Whether <paramref name="scheduledFor"/> is one of the schedule's planned doses, shifts included.</summary>
     public async Task<bool> IsPlannedAsync(Schedule schedule, DateTimeZone zone, Instant scheduledFor, CancellationToken ct)
     {
         var events = await db.DoseEvents
@@ -62,7 +59,6 @@ public sealed class DoseLedger(AppDbContext db)
             .Any(dose => dose.ToInstant() == scheduledFor);
     }
 
-    /// <summary>Display names of the people who recorded events: the names of their own profiles.</summary>
     public Task<Dictionary<Guid, string>> NamesAsync(IEnumerable<Guid?> userIds, CancellationToken ct)
     {
         var ids = userIds.OfType<Guid>().Distinct().ToList();
@@ -71,22 +67,4 @@ public sealed class DoseLedger(AppDbContext db)
             .Where(p => p.UserId != null && ids.Contains(p.UserId.Value))
             .ToDictionaryAsync(p => p.UserId!.Value, p => p.DisplayName, ct);
     }
-}
-
-internal static class DoseMapping
-{
-    public static DoseEventResponse ToResponse(this DoseEvent e, DateTimeZone zone, IReadOnlyDictionary<Guid, string> names) => new(
-        e.Id,
-        e.MedicationId,
-        e.ScheduleId,
-        e.ScheduledFor?.InZone(zone).ToDateTimeOffset(),
-        e.Action,
-        e.OccurredAt.InZone(zone).ToDateTimeOffset(),
-        e.PreviousEventId,
-        RecordedBy(e.RecordedByUserId, names),
-        e.Source,
-        e.CreatedAt.InZone(zone).ToDateTimeOffset());
-
-    public static RecordedBy? RecordedBy(Guid? userId, IReadOnlyDictionary<Guid, string> names) =>
-        userId is { } id ? new RecordedBy(id, names.GetValueOrDefault(id, "")) : null;
 }

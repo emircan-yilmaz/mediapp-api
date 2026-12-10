@@ -3,10 +3,7 @@ using NodaTime;
 
 namespace MediApp.Scheduling;
 
-/// <summary>
-/// When a medication is taken. The JSON form ("kind" plus the fields below) is the same in the API,
-/// the database, the mobile apps and the shared fixtures in /fixtures/schedules.
-/// </summary>
+// The database, the apps and fixtures/ use the same JSON form.
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(DailyRule), "daily")]
 [JsonDerivedType(typeof(WeeklyRule), "weekly")]
@@ -17,7 +14,6 @@ public abstract record ScheduleRule
 {
     public const int MaxTimesPerDay = 12;
 
-    /// <summary>Problems that make the rule unusable; empty when the rule is valid.</summary>
     public abstract IEnumerable<string> Validate();
 
     private protected static IEnumerable<string> ValidateTimes(IReadOnlyList<LocalTime>? times)
@@ -37,13 +33,11 @@ public abstract record ScheduleRule
     }
 }
 
-/// <summary>Every day at the same times.</summary>
 public sealed record DailyRule(IReadOnlyList<LocalTime> Times) : ScheduleRule
 {
     public override IEnumerable<string> Validate() => ValidateTimes(Times);
 }
 
-/// <summary>On the given ISO weekdays (1 = Monday, 7 = Sunday) at the same times.</summary>
 public sealed record WeeklyRule(IReadOnlyList<IsoDayOfWeek> Weekdays, IReadOnlyList<LocalTime> Times) : ScheduleRule
 {
     public override IEnumerable<string> Validate()
@@ -68,7 +62,7 @@ public sealed record WeeklyRule(IReadOnlyList<IsoDayOfWeek> Weekdays, IReadOnlyL
     }
 }
 
-/// <summary>Every N days counted from the schedule's start date, at the same times.</summary>
+// Counted from the schedule's start date.
 public sealed record EveryNDaysRule(int N, IReadOnlyList<LocalTime> Times) : ScheduleRule
 {
     public override IEnumerable<string> Validate()
@@ -85,14 +79,7 @@ public sealed record EveryNDaysRule(int N, IReadOnlyList<LocalTime> Times) : Sch
     }
 }
 
-/// <summary>
-/// Every N hours of elapsed time, starting on the start date at <see cref="FirstDoseAt"/>.
-/// Elapsed time is exact, so across a daylight saving change the clock time moves by an hour.
-/// <see cref="ShiftOnLateDose"/> is applied once dose events exist: a late dose then moves the ones after it.
-/// When <see cref="MaxDosesPerDay"/> is set, the plan starts again at <see cref="FirstDoseAt"/> every day and
-/// stops after that many doses, so a night dose can be left out. The daily limit fixes the times, so it cannot
-/// be combined with <see cref="ShiftOnLateDose"/>.
-/// </summary>
+// Elapsed hours, so clock times move with daylight saving. A daily limit restarts at FirstDoseAt.
 public sealed record IntervalRule(
     int EveryHours,
     LocalTime FirstDoseAt,
@@ -129,18 +116,13 @@ public sealed record IntervalRule(
     }
 }
 
-/// <summary>
-/// Taken when needed: no planned doses, only limits the app shows next to the last dose. Both limits are optional:
-/// a user who does not know one leaves it out rather than guess, and a limit left out is not applied. In JSON a
-/// missing limit is not written at all, so <c>{ "kind": "asNeeded" }</c> is a rule with no limits.
-/// </summary>
 public sealed record AsNeededRule(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MinHoursBetween = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? MaxPerDay = null) : ScheduleRule
 {
     public override IEnumerable<string> Validate()
     {
-        // A limit left out (null) matches neither pattern, so only an entered limit is checked.
+        // A limit left out (null) matches neither pattern.
         if (MinHoursBetween is < 1 or > 72)
         {
             yield return "MinHoursBetween must be between 1 and 72.";

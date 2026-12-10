@@ -1,6 +1,5 @@
 namespace MediApp.Api.Common;
 
-/// <summary>Limits for endpoints that take a from/to pair of dates.</summary>
 public static class DateRange
 {
     public const int MaxDays = 62;

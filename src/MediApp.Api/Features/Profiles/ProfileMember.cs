@@ -12,7 +12,6 @@ public enum ProfileRole
     Viewer,
 }
 
-/// <summary>Gives an account access to a profile. Every access check goes through this table.</summary>
 public sealed class ProfileMember
 {
     public Guid ProfileId { get; init; }

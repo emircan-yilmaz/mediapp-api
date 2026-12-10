@@ -6,13 +6,10 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Profiles;
 
-/// <summary>
-/// A person whose medications are tracked: either someone with their own account (<see cref="UserId"/>)
-/// or someone without one, like a child managed by a parent.
-/// </summary>
 public sealed class Profile : IHasTimestamps
 {
     public Guid Id { get; init; }
+    // null for someone without an account, like a child.
     public Guid? UserId { get; init; }
     public required string DisplayName { get; set; }
     public required DateTimeZone TimeZone { get; set; }

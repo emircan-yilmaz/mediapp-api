@@ -2,7 +2,6 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Medications;
 
-/// <summary>Moves values between the API's shapes and the stored entities.</summary>
 internal static class MedicationMapping
 {
     public static MedicationResponse ToResponse(this Medication medication) => new(

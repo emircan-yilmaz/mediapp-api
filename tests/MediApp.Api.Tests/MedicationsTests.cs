@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace MediApp.Api.Tests;
 
-/// <summary>Requests are raw JSON, so each test shows exactly what a client sends.</summary>
+// Raw JSON, so each test shows exactly what a client sends.
 [Collection(ApiCollection.Name)]
 public sealed class MedicationsTests(ApiFactory factory)
 {

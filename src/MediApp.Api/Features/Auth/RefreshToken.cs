@@ -7,21 +7,19 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Auth;
 
-/// <summary>
-/// A refresh token. Only its SHA-256 hash is stored; the token itself lives only on the device.
-/// All tokens of one sign-in share a family, so reuse of a rotated token can end the whole session.
-/// </summary>
 public sealed class RefreshToken
 {
     public Guid Id { get; private init; }
     public Guid UserId { get; private init; }
+    // Shared by all tokens of one sign-in.
     public Guid FamilyId { get; private init; }
+    // SHA-256. The token itself lives only on the device.
     public string TokenHash { get; private init; } = "";
     public Instant CreatedAt { get; private init; }
     public Instant ExpiresAt { get; private init; }
     public Instant? RevokedAt { get; set; }
 
-    /// <summary>Mapped to PostgreSQL's xmin, so two parallel rotations of one token conflict.</summary>
+    // PostgreSQL's xmin, so two parallel rotations conflict.
     public uint Version { get; private set; }
 
     public static (RefreshToken Token, string Value) Create(Guid userId, Guid familyId, Instant now, Duration lifetime)

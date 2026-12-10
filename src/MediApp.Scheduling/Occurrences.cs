@@ -3,18 +3,9 @@ using NodaTime.TimeZones;
 
 namespace MediApp.Scheduling;
 
-/// <summary>Turns schedules into planned dose times.</summary>
 public static class Occurrences
 {
-    /// <summary>
-    /// Planned dose times from <paramref name="from"/> to <paramref name="to"/> (inclusive local dates), in time order.
-    /// A clock time skipped by a daylight saving change moves forward by the length of the gap (02:30 becomes 03:30);
-    /// a clock time that happens twice is taken the first time.
-    /// </summary>
-    /// <param name="takenAt">
-    /// When planned doses were actually taken, keyed by their planned instant. Only interval rules with
-    /// <see cref="IntervalRule.ShiftOnLateDose"/> use it: a dose taken late or early moves every dose after it.
-    /// </param>
+    // from and to are inclusive. takenAt maps planned to taken times, for interval rules that shift.
     public static IReadOnlyList<ZonedDateTime> Expand(
         ScheduleDefinition schedule,
         DateTimeZone zone,
@@ -56,7 +47,7 @@ public static class Occurrences
         var result = new List<ZonedDateTime>();
         foreach (var day in days)
         {
-            // Around a daylight saving gap two clock times can land on the same instant: count that dose once.
+            // Around a daylight saving gap two clock times can land on the same instant; count it once.
             result.AddRange(sortedTimes
                 .Select(time => zone.ResolveLocal(day + time, Resolvers.LenientResolver))
                 .DistinctBy(dose => dose.ToInstant()));
@@ -78,10 +69,9 @@ public static class Occurrences
         var windowStart = first.AtStartOfDayInZone(zone).ToInstant();
         var windowEnd = last.PlusDays(1).AtStartOfDayInZone(zone).ToInstant();
 
-        // A daily limit restarts the plan at FirstDoseAt every day, so one day cannot move the next. The day before the
-        // window is planned too, because its last doses can fall after midnight.
         if (rule.MaxDosesPerDay is { } maxDoses)
         {
+            // The day before is planned too, since its last doses can fall after midnight.
             var firstPlan = LocalDate.Max(first.PlusDays(-1), startDate);
             return EveryDayAtMost(rule, firstPlan, last, zone, maxDoses, windowStart, windowEnd);
         }
@@ -91,7 +81,7 @@ public static class Occurrences
             return WalkFromStart(start, step, windowStart, windowEnd, zone, takenAt);
         }
 
-        // Nothing moves the plan, so jump straight to the first dose inside the window.
+        // Nothing shifts the plan, so jump to the first dose in the window.
         long skipped = 0;
         if (windowStart > start)
         {
@@ -109,7 +99,6 @@ public static class Occurrences
         return result;
     }
 
-    // The same daily plan whatever happened yesterday: it starts at FirstDoseAt and stops after the limit.
     private static List<ZonedDateTime> EveryDayAtMost(
         IntervalRule rule,
         LocalDate first,
@@ -142,7 +131,7 @@ public static class Occurrences
         return result;
     }
 
-    // Each dose taken late or early sets the time of the next one, so the plan is walked from the first dose.
+    // Each taken time sets the next dose, so walk from the first one.
     private static List<ZonedDateTime> WalkFromStart(
         Instant start,
         Duration step,
@@ -162,7 +151,7 @@ public static class Occurrences
 
             var next = (takenAt.TryGetValue(at, out var taken) ? taken : at) + step;
 
-            // A dose taken more than a whole interval early would move the plan backwards: ignore it.
+            // A dose taken over an interval early would move the plan backwards; ignore it.
             at = next > at ? next : at + step;
         }
 

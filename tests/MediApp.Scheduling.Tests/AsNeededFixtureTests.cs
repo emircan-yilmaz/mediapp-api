@@ -4,7 +4,6 @@ using NodaTime;
 
 namespace MediApp.Scheduling.Tests;
 
-/// <summary>Runs the as-needed status against every file in /fixtures/as-needed.</summary>
 public sealed class AsNeededFixtureTests
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "fixtures", "as-needed");

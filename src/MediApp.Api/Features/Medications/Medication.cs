@@ -23,7 +23,6 @@ public enum MedicationForm
     [JsonStringEnumMemberName("other")] Other,
 }
 
-/// <summary>A medication on a profile. Its schedules say when it is taken.</summary>
 public sealed class Medication : IHasTimestamps
 {
     public Guid Id { get; init; }
@@ -33,14 +32,14 @@ public sealed class Medication : IHasTimestamps
     public string? Strength { get; set; }
     public string? Notes { get; set; }
 
-    /// <summary>A color such as "#F4A7B9" that helps tell medications apart in the app.</summary>
+    // "#F4A7B9"
     public string? Color { get; set; }
 
     public LocalDate? ExpiryDate { get; set; }
     public LocalDate? OpenedOn { get; set; }
     public int? DiscardDaysAfterOpening { get; set; }
 
-    /// <summary>Set when a course ends: the medication leaves the calendar but its history stays.</summary>
+    // Archived medications leave the calendar but keep their history.
     public Instant? ArchivedAt { get; set; }
 
     public Instant CreatedAt { get; set; }

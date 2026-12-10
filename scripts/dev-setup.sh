@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
-# Prepares local development secrets in .env, which git ignores. Safe to run more than once:
-# values already in .env are kept and only missing ones are generated.
-#   POSTGRES_PASSWORD           database password; docker compose reads it
-#   ConnectionStrings__Default  how the API reaches that database
-#   Jwt__SigningKey             the key the API signs access tokens with
-# The API reads .env only in Development. In production the same names come as environment variables.
+# Fills in missing local secrets in .env; existing values are kept.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 existing="$(cat .env 2>/dev/null || true)"
 
-# The last non-empty value of a name in .env, or nothing.
+# Last non-empty value of a name in .env.
 value_of() {
   grep -E "^$1=." <<< "$existing" | tail -n 1 | cut -d= -f2- || true
 }
@@ -34,7 +29,7 @@ if [[ -z "$signing_key" ]]; then
   echo "Generated a new JWT signing key"
 fi
 
-# Writes the three values back; any other lines already in .env stay. Only this user can read the file.
+# Other lines in .env stay.
 others="$(grep -vE '^(POSTGRES_PASSWORD|ConnectionStrings__Default|Jwt__SigningKey)=' <<< "$existing" || true)"
 (
   umask 077

@@ -3,7 +3,7 @@ using MediApp.Scheduling;
 
 namespace MediApp.Api.Features.Medications;
 
-/// <param name="Id">Optional: a medication created offline keeps the id its device gave it.</param>
+// Id is optional, so a medication created offline keeps its own.
 public sealed record CreateMedicationRequest(
     Guid? Id,
     [StringLength(100, MinimumLength = 1)] string Name,
@@ -27,7 +27,7 @@ public sealed record UpdateMedicationRequest(
     [Range(1, 3650)] int? DiscardDaysAfterOpening,
     bool Archived);
 
-/// <param name="Id">Optional, and only read when the schedule is created.</param>
+// Id is only read when the schedule is created.
 public sealed record ScheduleRequest(
     Guid? Id,
     DateOnly StartDate,

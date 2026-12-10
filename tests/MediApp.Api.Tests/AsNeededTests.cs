@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace MediApp.Api.Tests;
 
-/// <summary>The status is about "now", so the doses in these tests are placed relative to the current time.</summary>
+// The status is about now, so doses are placed relative to the current time.
 [Collection(ApiCollection.Name)]
 public sealed class AsNeededTests(ApiFactory factory)
 {

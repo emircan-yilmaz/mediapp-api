@@ -5,7 +5,6 @@ using NodaTime.Text;
 
 namespace MediApp.Scheduling.Tests;
 
-/// <summary>Runs the engine against every file in /fixtures/schedules.</summary>
 public sealed class FixtureTests
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "fixtures", "schedules");

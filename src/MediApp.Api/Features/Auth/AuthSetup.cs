@@ -22,7 +22,7 @@ public static class AuthSetup
 
         services.AddIdentityCore<AppUser>(options =>
             {
-                // The email is the user name, so any character an email can hold is allowed.
+                // The email is the user name, so allow any character.
                 options.User.AllowedUserNameCharacters = string.Empty;
                 options.User.RequireUniqueEmail = true;
 
@@ -48,7 +48,7 @@ public static class AuthSetup
             });
         services.AddAuthorization();
         services.AddScoped<TokenService>();
-        services.AddScoped<Registration>();
+        services.AddScoped<RegistrationService>();
 
         services.AddRateLimiter(options =>
         {

@@ -7,9 +7,6 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Auth;
 
-/// <summary>
-/// Issues short-lived access tokens and refresh tokens that are replaced on every use.
-/// </summary>
 public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options, IClock clock)
 {
     private readonly JwtOptions _options = options.Value;
@@ -22,7 +19,6 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options, 
         return CreateResponse(user.Id, now, refreshToken, refreshValue);
     }
 
-    /// <returns>New tokens, or null when the refresh token is unknown, expired or already used.</returns>
     public async Task<AuthResponse?> RefreshAsync(string presentedToken, CancellationToken ct)
     {
         var hash = RefreshToken.Hash(presentedToken);
@@ -35,7 +31,7 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options, 
         var now = clock.GetCurrentInstant();
         if (current.RevokedAt is not null)
         {
-            // A token that was already replaced came back: someone may have copied it. End the whole session.
+            // A replaced token came back, maybe a stolen copy. End the whole session.
             await RevokeFamilyAsync(current.FamilyId, now, ct);
             return null;
         }
@@ -90,7 +86,7 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options, 
     {
         var accessExpiresAt = now + Duration.FromMinutes(_options.AccessTokenMinutes);
 
-        // The token carries only the account id: no email or health data travels in it.
+        // Only the account id, no email or health data.
         var accessToken = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = _options.Issuer,

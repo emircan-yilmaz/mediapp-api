@@ -7,10 +7,7 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Medications;
 
-/// <summary>
-/// When and how much of a medication is taken, from a start date on. A dose change is a new schedule
-/// starting on the day of the change, with the old one ending the day before.
-/// </summary>
+// A dose change is a new schedule; the old one ends the day before.
 public sealed class Schedule : IHasTimestamps
 {
     public Guid Id { get; init; }
@@ -31,7 +28,7 @@ public sealed class Schedule : IHasTimestamps
 
 public sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
 {
-    // Rules are compared by their JSON, so EF notices any change in them.
+    // Compared as JSON, so EF notices changes inside a rule.
     private static readonly ValueComparer<ScheduleRule> RuleComparer = new(
         (a, b) => a == null ? b == null : b != null && ScheduleRuleJson.Serialize(a) == ScheduleRuleJson.Serialize(b),
         rule => ScheduleRuleJson.Serialize(rule).GetHashCode(),

@@ -9,9 +9,6 @@ using Testcontainers.PostgreSql;
 
 namespace MediApp.Api.Tests;
 
-/// <summary>
-/// Runs the API in memory against a throwaway PostgreSQL container with the schema migrated.
-/// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:18").Build();
@@ -26,8 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             .MigrateAsync(TestContext.Current.CancellationToken);
     }
 
-    // Added after every other configuration source, so it wins over appsettings, .env
-    // and environment variables: tests never reach the development database or its keys.
+    // Added last, so tests never reach the development database or its keys.
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
