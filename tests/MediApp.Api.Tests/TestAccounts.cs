@@ -7,12 +7,13 @@ namespace MediApp.Api.Tests;
 
 internal static class TestAccounts
 {
-    public static async Task<(HttpClient Client, Guid ProfileId)> SignUpAsync(ApiFactory factory)
+    public static async Task<(HttpClient Client, Guid ProfileId)> SignUpAsync(
+        ApiFactory factory, string timeZone = "Europe/Istanbul")
     {
         var ct = TestContext.Current.CancellationToken;
         var client = factory.CreateClient();
         var registration = new RegisterRequest(
-            $"user-{Guid.NewGuid():N}@example.com", "correct horse battery", "Test User", "Europe/Istanbul");
+            $"user-{Guid.NewGuid():N}@example.com", "correct horse battery", "Test User", timeZone);
 
         var response = await client.PostAsJsonAsync("/v1/auth/register", registration, ct);
         response.EnsureSuccessStatusCode();

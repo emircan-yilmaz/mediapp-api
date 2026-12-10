@@ -101,6 +101,54 @@ Authorization: Bearer {{token}}
 DELETE {{baseUrl}}/v1/medications/{{medication.response.body.$.id}}
 Authorization: Bearer {{token}}
 
+### Add an appointment (reminders are minutes before it)
+# @name appointment
+POST {{baseUrl}}/v1/profiles/{{profileId}}/appointments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Göz kontrolü",
+  "location": "Şehir Hastanesi",
+  "startsAt": "2026-12-20T14:30:00+03:00",
+  "reminderMinutes": [1440, 120]
+}
+
+### Add a series, such as a weekly allergy shot
+POST {{baseUrl}}/v1/profiles/{{profileId}}/appointment-series
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "first": {
+    "title": "Alerji aşısı",
+    "startsAt": "2026-12-15T10:00:00+03:00",
+    "reminderMinutes": [1440]
+  },
+  "everyDays": 7,
+  "count": 4
+}
+
+### List appointments
+GET {{baseUrl}}/v1/profiles/{{profileId}}/appointments
+Authorization: Bearer {{token}}
+
+### Move the appointment
+PUT {{baseUrl}}/v1/appointments/{{appointment.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Göz kontrolü",
+  "location": "Şehir Hastanesi",
+  "startsAt": "2026-12-22T09:00:00+03:00",
+  "reminderMinutes": [1440, 120]
+}
+
+### Delete the appointment
+DELETE {{baseUrl}}/v1/appointments/{{appointment.response.body.$.id}}
+Authorization: Bearer {{token}}
+
 ### Refresh (the refresh token from "Log in" stops working after this)
 # @name refresh
 POST {{baseUrl}}/v1/auth/refresh

@@ -74,6 +74,22 @@
     {
       "key": "noLimitsId",
       "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "secondInSeriesId",
+      "value": ""
+    },
+    {
+      "key": "appointmentAt",
+      "value": ""
+    },
+    {
+      "key": "movedTo",
+      "value": ""
     }
   ],
   "item": [
@@ -814,6 +830,184 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/v1/medications/{{medicationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "Add an appointment",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const inDays = offset => new Date(Date.now() + offset * 86400000).toISOString();",
+                  "pm.collectionVariables.set(\"appointmentAt\", inDays(3));",
+                  "pm.collectionVariables.set(\"movedTo\", inDays(9));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"appointmentId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Göz kontrolü\",\n  \"location\": \"Şehir Hastanesi\",\n  \"startsAt\": \"{{appointmentAt}}\",\n  \"reminderMinutes\": [1440, 120]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/appointments"
+          }
+        },
+        {
+          "name": "Add a weekly series of four",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "const series = pm.response.json();",
+                  "pm.test(\"four appointments in one series\", () => {",
+                  "    pm.expect(series).to.have.lengthOf(4);",
+                  "    pm.expect(new Set(series.map(a => a.seriesId)).size).to.eql(1);",
+                  "});",
+                  "pm.collectionVariables.set(\"secondInSeriesId\", series[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first\": {\n    \"title\": \"Alerji aşısı\",\n    \"startsAt\": \"{{appointmentAt}}\",\n    \"reminderMinutes\": [1440]\n  },\n  \"everyDays\": 7,\n  \"count\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/appointment-series"
+          }
+        },
+        {
+          "name": "Move the second one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"stays in the series\", () => pm.expect(pm.response.json().seriesId).to.not.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Alerji aşısı\",\n  \"startsAt\": \"{{movedTo}}\",\n  \"reminderMinutes\": [1440]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/appointments/{{secondInSeriesId}}"
+          }
+        },
+        {
+          "name": "Get the appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/appointments/{{appointmentId}}"
+          }
+        },
+        {
+          "name": "Delete the appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/v1/appointments/{{appointmentId}}"
+          }
+        },
+        {
+          "name": "List appointments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"only the series is left\", () => pm.expect(pm.response.json()).to.have.lengthOf(4));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/appointments"
           }
         }
       ]

@@ -1,3 +1,4 @@
+using MediApp.Api.Features.Appointments;
 using MediApp.Api.Features.Auth;
 using MediApp.Api.Features.Doses;
 using MediApp.Api.Features.Medications;
@@ -17,6 +18,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Medication> Medications => Set<Medication>();
     public DbSet<Schedule> Schedules => Set<Schedule>();
     public DbSet<DoseEvent> DoseEvents => Set<DoseEvent>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -1,5 +1,6 @@
 using MediApp.Api.Common;
 using MediApp.Api.Data;
+using MediApp.Api.Features.Appointments;
 using MediApp.Api.Features.Auth;
 using MediApp.Api.Features.Calendar;
 using MediApp.Api.Features.Doses;
@@ -29,6 +30,7 @@ builder.Services.AddScoped<ProfileAccessService>();
 builder.Services.AddScoped<DoseHistoryService>();
 builder.Services.AddScoped<DoseRecordingService>();
 builder.Services.AddScoped<CalendarService>();
+builder.Services.AddScoped<AppointmentSeriesService>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 

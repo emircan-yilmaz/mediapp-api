@@ -11,6 +11,7 @@ Built with .NET 10, ASP.NET Core, EF Core and PostgreSQL 18.
 - Dose events: taken, skipped, corrected or undone. Nothing gets overwritten, so the history shows who marked what and when, and two people can't mark the same dose at the same time
 - A calendar of planned doses with their state, next to the doses taken outside the plan
 - For medications taken when needed, like painkillers: the last dose, how many were taken in the last 24 hours and when the next one fits the limits the user entered
+- Appointments, single or as a series like weekly allergy shots. Each one in a series can be moved or deleted on its own
 
 The server doesn't send reminders. The phone sets them itself so they keep working without a connection; the server is there for backup, syncing between devices and, later on, sharing with family.
 
