@@ -103,10 +103,11 @@ public sealed class MedicationsTests(ApiFactory factory)
     // Left out, these would silently become a tablet, year 1 or midnight.
     [Theory]
     [InlineData("""{ "name": "Parol" }""")]
+    [InlineData("""{ "name": "Parol", "form": 7 }""")]
     [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "asNeeded" } }] }""")]
     [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "2026-12-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "interval", "everyHours": 8, "shiftOnLateDose": false } }] }""")]
     [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "2026-12-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "times": ["08:00"] } }] }""")]
-    public async Task Create_rejects_missing_fields(string request)
+    public async Task Create_rejects_missing_and_unusable_fields(string request)
     {
         var (client, profileId) = await TestAccounts.SignUpAsync(factory);
 

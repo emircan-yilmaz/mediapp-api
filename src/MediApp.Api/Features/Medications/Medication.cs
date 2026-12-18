@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using MediApp.Api.Common;
 using MediApp.Api.Data;
 using MediApp.Api.Features.Profiles;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Medications;
 
-[JsonConverter(typeof(JsonStringEnumConverter<MedicationForm>))]
+[JsonConverter(typeof(EnumNameConverter<MedicationForm>))]
 public enum MedicationForm
 {
     [JsonStringEnumMemberName("tablet")] Tablet,

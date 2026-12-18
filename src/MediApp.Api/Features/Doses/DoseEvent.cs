@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using MediApp.Api.Common;
 using MediApp.Api.Features.Auth;
 using MediApp.Api.Features.Medications;
 using MediApp.Api.Features.Profiles;
@@ -8,7 +9,7 @@ using NodaTime;
 
 namespace MediApp.Api.Features.Doses;
 
-[JsonConverter(typeof(JsonStringEnumConverter<DoseAction>))]
+[JsonConverter(typeof(EnumNameConverter<DoseAction>))]
 public enum DoseAction
 {
     [JsonStringEnumMemberName("taken")] Taken,
@@ -17,7 +18,7 @@ public enum DoseAction
     [JsonStringEnumMemberName("undone")] Undone,
 }
 
-[JsonConverter(typeof(JsonStringEnumConverter<DoseEventSource>))]
+[JsonConverter(typeof(EnumNameConverter<DoseEventSource>))]
 public enum DoseEventSource
 {
     [JsonStringEnumMemberName("app")] App,
