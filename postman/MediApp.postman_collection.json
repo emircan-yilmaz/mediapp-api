@@ -872,7 +872,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Göz kontrolü\",\n  \"location\": \"Şehir Hastanesi\",\n  \"startsAt\": \"{{appointmentAt}}\",\n  \"reminderMinutes\": [1440, 120]\n}",
+              "raw": "{\n  \"title\": \"Göz kontrolü\",\n  \"location\": \"Şehir Hastanesi\",\n  \"startsAt\": \"{{appointmentAt}}\",\n  \"reminders\": [{ \"minutesBefore\": 1440, \"kind\": \"notification\" }, { \"minutesBefore\": 120, \"kind\": \"alarm\" }]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -911,7 +911,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"first\": {\n    \"title\": \"Alerji aşısı\",\n    \"startsAt\": \"{{appointmentAt}}\",\n    \"reminderMinutes\": [1440]\n  },\n  \"everyDays\": 7,\n  \"count\": 4\n}",
+              "raw": "{\n  \"first\": {\n    \"title\": \"Alerji aşısı\",\n    \"startsAt\": \"{{appointmentAt}}\",\n    \"reminders\": [{ \"minutesBefore\": 1440, \"kind\": \"notification\" }]\n  },\n  \"everyDays\": 7,\n  \"count\": 4\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -945,7 +945,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Alerji aşısı\",\n  \"startsAt\": \"{{movedTo}}\",\n  \"reminderMinutes\": [1440]\n}",
+              "raw": "{\n  \"title\": \"Alerji aşısı\",\n  \"startsAt\": \"{{movedTo}}\",\n  \"reminders\": [{ \"minutesBefore\": 1440, \"kind\": \"notification\" }]\n}",
               "options": {
                 "raw": {
                   "language": "json"

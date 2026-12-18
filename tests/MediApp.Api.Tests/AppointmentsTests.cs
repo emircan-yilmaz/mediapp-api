@@ -13,7 +13,7 @@ public sealed class AppointmentsTests(ApiFactory factory)
           "title": "Göz kontrolü",
           "location": "Şehir Hastanesi",
           "startsAt": "2026-12-20T14:30:00+03:00",
-          "reminderMinutes": [1440, 120]
+          "reminders": [{ "minutesBefore": 1440, "kind": "notification" }, { "minutesBefore": 120, "kind": "alarm" }]
         }
         """;
 
@@ -25,14 +25,17 @@ public sealed class AppointmentsTests(ApiFactory factory)
         var (client, profileId) = await TestAccounts.SignUpAsync(factory);
 
         var response = await client.PostAsync($"/v1/profiles/{profileId}/appointments", Json("""
-            { "title": "Göz kontrolü", "startsAt": "2026-12-20T11:30:00Z", "reminderMinutes": [1440, 120] }
+            { "title": "Göz kontrolü", "startsAt": "2026-12-20T11:30:00Z", "reminders": [{ "minutesBefore": 1440, "kind": "notification" }, { "minutesBefore": 120, "kind": "alarm" }] }
             """), Ct);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var appointment = await ReadAsync(await client.GetAsync(response.Headers.Location, Ct));
         Assert.Equal("Göz kontrolü", appointment.GetProperty("title").GetString());
         Assert.Equal("2026-12-20T14:30:00+03:00", appointment.GetProperty("startsAt").GetString());
-        Assert.Equal([1440, 120], appointment.GetProperty("reminderMinutes").EnumerateArray().Select(m => m.GetInt32()));
+        Assert.Equal(
+            [(1440, "notification"), (120, "alarm")],
+            appointment.GetProperty("reminders").EnumerateArray()
+                .Select(r => (r.GetProperty("minutesBefore").GetInt32(), r.GetProperty("kind").GetString())));
         Assert.Equal(JsonValueKind.Null, appointment.GetProperty("seriesId").ValueKind);
     }
 
@@ -65,8 +68,13 @@ public sealed class AppointmentsTests(ApiFactory factory)
     [InlineData("""{ "title": "Diş" }""")]
     [InlineData("""{ "title": "", "startsAt": "2026-12-15T09:00:00+03:00" }""")]
     [InlineData("""{ "title": "Diş", "startsAt": "9999-12-31T23:59:59Z" }""")]
-    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminderMinutes": [-5] }""")]
-    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminderMinutes": [60, 60] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [{ "minutesBefore": -5, "kind": "alarm" }] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [{ "minutesBefore": 60 }] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [{ "kind": "alarm" }] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [{ "minutesBefore": 60, "kind": "email" }] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [{ "minutesBefore": 60, "kind": 7 }] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [null] }""")]
+    [InlineData("""{ "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00", "reminders": [{ "minutesBefore": 60, "kind": "alarm" }, { "minutesBefore": 60, "kind": "alarm" }] }""")]
     public async Task Create_rejects_unusable_appointments(string request)
     {
         var (client, profileId) = await TestAccounts.SignUpAsync(factory);
@@ -76,6 +84,21 @@ public sealed class AppointmentsTests(ApiFactory factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, single.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, series.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_alarm_and_a_notification_can_come_at_the_same_time()
+    {
+        var (client, profileId) = await TestAccounts.SignUpAsync(factory);
+
+        await CreateAsync(client, profileId, """
+            {
+              "title": "Diş", "startsAt": "2026-12-15T09:00:00+03:00",
+              "reminders": [{ "minutesBefore": 60, "kind": "alarm" }, { "minutesBefore": 60, "kind": "notification" }]
+            }
+            """);
+
+        Assert.Equal(2, (await ListAsync(client, profileId)).Single().GetProperty("reminders").GetArrayLength());
     }
 
     [Theory]
@@ -99,12 +122,12 @@ public sealed class AppointmentsTests(ApiFactory factory)
 
         // Berlin moves its clocks forward on 28 March 2027.
         var series = await CreateSeriesAsync(
-            client, profileId, """{ "title": "Alerji aşısı", "startsAt": "2027-03-16T10:00:00+01:00", "reminderMinutes": [60] }""");
+            client, profileId, """{ "title": "Alerji aşısı", "startsAt": "2027-03-16T10:00:00+01:00", "reminders": [{ "minutesBefore": 60, "kind": "alarm" }] }""");
 
         Assert.Equal(
             ["2027-03-16T10:00:00+01:00", "2027-03-23T10:00:00+01:00", "2027-03-30T10:00:00+02:00"],
             series.Select(a => a.GetProperty("startsAt").GetString()));
-        Assert.All(series, a => Assert.Equal(60, a.GetProperty("reminderMinutes")[0].GetInt32()));
+        Assert.All(series, a => Assert.Equal(60, a.GetProperty("reminders")[0].GetProperty("minutesBefore").GetInt32()));
         var seriesId = Assert.Single(series.Select(a => a.GetProperty("seriesId").GetGuid()).Distinct());
         Assert.Equal(seriesId, IdOf(series[0]));
     }

@@ -53,11 +53,6 @@ namespace MediApp.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("profile_id");
 
-                    b.PrimitiveCollection<List<int>>("ReminderMinutes")
-                        .IsRequired()
-                        .HasColumnType("integer[]")
-                        .HasColumnName("reminder_minutes");
-
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("uuid")
                         .HasColumnName("series_id");
@@ -75,6 +70,22 @@ namespace MediApp.Api.Data.Migrations
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Reminders", "MediApp.Api.Features.Appointments.Appointment.Reminders#AppointmentReminder", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasJsonPropertyName("kind");
+
+                            b1.Property<int>("MinutesBefore")
+                                .HasJsonPropertyName("minutesBefore");
+
+                            b1
+                                .ToJson("reminders")
+                                .HasColumnType("jsonb");
+                        });
 
                     b.HasKey("Id")
                         .HasName("pk_appointments");

@@ -12,7 +12,7 @@ internal static class AppointmentMapping
         appointment.Location,
         appointment.Notes,
         appointment.StartsAt.InZone(zone).ToDateTimeOffset(),
-        appointment.ReminderMinutes,
+        appointment.Reminders,
         appointment.CreatedAt.ToDateTimeOffset(),
         appointment.UpdatedAt.ToDateTimeOffset());
 
@@ -24,7 +24,7 @@ internal static class AppointmentMapping
         Location = request.Location,
         Notes = request.Notes,
         StartsAt = Instant.FromDateTimeOffset(request.StartsAt),
-        ReminderMinutes = [.. request.ReminderMinutes ?? []],
+        Reminders = [.. request.Reminders ?? []],
     };
 
     public static void Apply(this Appointment appointment, AppointmentRequest request)
@@ -33,6 +33,6 @@ internal static class AppointmentMapping
         appointment.Location = request.Location;
         appointment.Notes = request.Notes;
         appointment.StartsAt = Instant.FromDateTimeOffset(request.StartsAt);
-        appointment.ReminderMinutes = [.. request.ReminderMinutes ?? []];
+        appointment.Reminders = [.. request.Reminders ?? []];
     }
 }

@@ -10,10 +10,8 @@ public sealed record AppointmentRequest(
     [StringLength(200)] string? Location,
     [StringLength(500)] string? Notes,
     [property: JsonRequired] DateTimeOffset StartsAt,
-    [MaxLength(5)] IReadOnlyList<int>? ReminderMinutes) : IValidatableObject
+    [MaxLength(5)] IReadOnlyList<AppointmentReminder>? Reminders) : IValidatableObject
 {
-    private const int MaxReminderMinutes = 30 * 24 * 60;
-
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (StartsAt.Year is < 2000 or > 2100)
@@ -21,19 +19,18 @@ public sealed record AppointmentRequest(
             yield return new ValidationResult("StartsAt must be between 2000 and 2100.", [nameof(StartsAt)]);
         }
 
-        if (ReminderMinutes is null)
+        if (Reminders is null)
         {
             yield break;
         }
 
-        if (ReminderMinutes.Any(minutes => minutes is < 0 or > MaxReminderMinutes))
+        if (Reminders.Any(r => r is null))
         {
-            yield return new ValidationResult("Reminders can be at most 30 days before.", [nameof(ReminderMinutes)]);
+            yield return new ValidationResult("Reminders must not be null.", [nameof(Reminders)]);
         }
-
-        if (ReminderMinutes.Distinct().Count() != ReminderMinutes.Count)
+        else if (Reminders.Distinct().Count() != Reminders.Count)
         {
-            yield return new ValidationResult("Reminders must not repeat.", [nameof(ReminderMinutes)]);
+            yield return new ValidationResult("Reminders must not repeat.", [nameof(Reminders)]);
         }
     }
 }
@@ -51,6 +48,6 @@ public sealed record AppointmentResponse(
     string? Location,
     string? Notes,
     DateTimeOffset StartsAt,
-    IReadOnlyList<int> ReminderMinutes,
+    IReadOnlyList<AppointmentReminder> Reminders,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);

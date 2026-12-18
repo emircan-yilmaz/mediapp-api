@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
+using MediApp.Api.Common;
 using MediApp.Api.Data;
 using MediApp.Api.Features.Profiles;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +8,18 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NodaTime;
 
 namespace MediApp.Api.Features.Appointments;
+
+[JsonConverter(typeof(EnumNameConverter<ReminderKind>))]
+public enum ReminderKind
+{
+    [JsonStringEnumMemberName("alarm")] Alarm,
+    [JsonStringEnumMemberName("notification")] Notification,
+}
+
+// Same shape in the API and in the database.
+public sealed record AppointmentReminder(
+    [Range(0, 30 * 24 * 60)] [property: JsonRequired] int MinutesBefore,
+    [property: JsonRequired] ReminderKind Kind);
 
 public sealed class Appointment : IHasTimestamps
 {
@@ -19,8 +34,7 @@ public sealed class Appointment : IHasTimestamps
     public string? Notes { get; set; }
     public Instant StartsAt { get; set; }
 
-    // Minutes before StartsAt, such as 1440 and 120.
-    public List<int> ReminderMinutes { get; set; } = [];
+    public List<AppointmentReminder> Reminders { get; set; } = [];
 
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
@@ -35,6 +49,14 @@ public sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointm
         builder.Property(a => a.Title).HasMaxLength(100);
         builder.Property(a => a.Location).HasMaxLength(200);
         builder.Property(a => a.Notes).HasMaxLength(500);
+        builder.ComplexCollection(a => a.Reminders, reminder =>
+        {
+            reminder.ToJson("reminders");
+            reminder.Property(r => r.MinutesBefore).HasJsonPropertyName("minutesBefore");
+            reminder.Property(r => r.Kind)
+                .HasJsonPropertyName("kind")
+                .HasConversion(kind => kind.ToString().ToLowerInvariant(), value => Enum.Parse<ReminderKind>(value, true));
+        });
         builder.HasIndex(a => new { a.ProfileId, a.StartsAt });
         builder.HasOne<Profile>().WithMany().HasForeignKey(a => a.ProfileId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(SoftDelete.Filter, a => a.DeletedAt == null);
