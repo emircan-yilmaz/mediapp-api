@@ -36,6 +36,9 @@ public sealed class Appointment : IHasTimestamps
 
     public List<AppointmentReminder> Reminders { get; set; } = [];
 
+    // Archived appointments leave the calendar but keep their history.
+    public Instant? ArchivedAt { get; set; }
+
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
     public Instant? DeletedAt { get; set; }
