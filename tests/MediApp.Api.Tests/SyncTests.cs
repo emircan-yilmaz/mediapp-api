@@ -266,6 +266,33 @@ public sealed class SyncTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_correction_lands_only_on_the_dose_it_corrects()
+    {
+        var (client, profileId) = await TestAccounts.SignUpAsync(factory);
+        var medicationId = await CreateAsync(client, $"/v1/profiles/{profileId}/medications", Augmentin);
+        var scheduleId = IdOf(Assert.Single(Rows(await ChangesAsync(client, profileId, after: 0), "schedules")));
+        var (first, otherDose, undo) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        object Event(Guid id, string scheduledFor, string action, Guid? previousEventId = null) => new
+        {
+            id, medicationId, scheduleId, scheduledFor, action, previousEventId,
+            occurredAt = "2026-12-21T05:10:00Z", source = "app", createdAt = "2026-12-21T05:10:00Z",
+        };
+        await PushAsync(client, profileId, new { doseEvents = new[] { Event(first, "2026-12-20T05:00:00Z", "taken") } });
+
+        await PushAsync(client, profileId, new
+        {
+            doseEvents = new[]
+            {
+                Event(otherDose, "2026-12-21T05:00:00Z", "taken", previousEventId: first),
+                Event(undo, "2026-12-20T05:00:00Z", "undone", previousEventId: first),
+            },
+        });
+
+        var saved = Rows(await ChangesAsync(client, profileId, after: 0), "doseEvents").Select(IdOf);
+        Assert.Equal(new[] { first, undo }.Order(), saved.Order());
+    }
+
+    [Fact]
     public async Task Rows_of_another_profile_or_without_their_medication_are_left_alone()
     {
         var (owner, ownerProfileId) = await TestAccounts.SignUpAsync(factory);

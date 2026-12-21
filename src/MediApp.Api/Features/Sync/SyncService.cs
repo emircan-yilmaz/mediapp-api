@@ -134,9 +134,10 @@ public sealed class SyncService(AppDbContext db)
 
         var previousIds = rows.Where(r => r.PreviousEventId is not null).Select(r => r.PreviousEventId!.Value).ToList();
         var previous = (await db.DoseEvents
-            .Where(e => previousIds.Contains(e.Id) && e.ProfileId == profileId)
-            .Select(e => e.Id)
-            .ToListAsync(ct)).ToHashSet();
+                .Where(e => previousIds.Contains(e.Id) && e.ProfileId == profileId)
+                .Select(e => new { e.Id, e.MedicationId, e.ScheduleId, e.ScheduledFor })
+                .ToListAsync(ct))
+            .ToDictionary(e => e.Id, e => (e.MedicationId, e.ScheduleId, e.ScheduledFor));
         var replaced = (await db.DoseEvents
             .Where(e => e.PreviousEventId != null && previousIds.Contains(e.PreviousEventId.Value))
             .Select(e => e.PreviousEventId!.Value)
@@ -155,14 +156,18 @@ public sealed class SyncService(AppDbContext db)
                 continue;
             }
 
+            Instant? dose = row.ScheduledFor is { } at ? Instant.FromDateTimeOffset(at) : null;
             if (row.PreviousEventId is { } previousId)
             {
-                if (!previous.Contains(previousId) || !replaced.Add(previousId))
+                // Pointing at another dose's event would leave that dose with two latest events.
+                if (!previous.TryGetValue(previousId, out var before)
+                    || before != (row.MedicationId, row.ScheduleId, dose)
+                    || !replaced.Add(previousId))
                 {
                     continue;
                 }
             }
-            else if (row.ScheduledFor is { } dose && !marked.Add((row.ScheduleId!.Value, Instant.FromDateTimeOffset(dose))))
+            else if (dose is { } planned && !marked.Add((row.ScheduleId!.Value, planned)))
             {
                 continue;
             }
