@@ -46,6 +46,7 @@ public sealed class DoseEvent
     public Guid? RecordedByUserId { get; init; }
     public DoseEventSource Source { get; init; }
     public Instant CreatedAt { get; init; }
+    public long SyncVersion { get; init; }
 }
 
 public sealed class DoseEventConfiguration : IEntityTypeConfiguration<DoseEvent>
@@ -73,6 +74,8 @@ public sealed class DoseEventConfiguration : IEntityTypeConfiguration<DoseEvent>
         builder.HasIndex(e => e.PreviousEventId).IsUnique();
         builder.HasIndex(e => new { e.ScheduleId, e.ScheduledFor }, "DoseLookup");
         builder.HasIndex(e => new { e.ProfileId, e.OccurredAt });
+        builder.Property(e => e.SyncVersion).ValueGeneratedOnAddOrUpdate();
+        builder.HasIndex(e => new { e.ProfileId, e.SyncVersion });
 
         builder.HasOne<Profile>().WithMany().HasForeignKey(e => e.ProfileId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Medication>().WithMany().HasForeignKey(e => e.MedicationId).OnDelete(DeleteBehavior.Cascade);

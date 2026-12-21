@@ -46,6 +46,7 @@ public sealed class Medication : IHasTimestamps
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
     public Instant? DeletedAt { get; set; }
+    public long SyncVersion { get; init; }
 
     public List<Schedule> Schedules { get; init; } = [];
 }
@@ -67,6 +68,8 @@ public sealed class MedicationConfiguration : IEntityTypeConfiguration<Medicatio
         builder.Property(m => m.Strength).HasMaxLength(50);
         builder.Property(m => m.Notes).HasMaxLength(500);
         builder.Property(m => m.Color).HasMaxLength(7);
+        builder.Property(m => m.SyncVersion).ValueGeneratedOnAddOrUpdate();
+        builder.HasIndex(m => new { m.ProfileId, m.SyncVersion });
         builder.HasOne<Profile>().WithMany().HasForeignKey(m => m.ProfileId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(m => m.Schedules).WithOne(s => s.Medication).HasForeignKey(s => s.MedicationId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(SoftDelete.Filter, m => m.DeletedAt == null);

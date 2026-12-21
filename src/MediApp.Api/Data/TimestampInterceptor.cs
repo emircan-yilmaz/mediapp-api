@@ -26,15 +26,24 @@ public sealed class TimestampInterceptor(IClock clock) : SaveChangesInterceptor
             return;
         }
 
-        var now = clock.GetCurrentInstant();
+        // Phones keep milliseconds, and sync checks their copy of updated_at for equality.
+        var now = Instant.FromUnixTimeMilliseconds(clock.GetCurrentInstant().ToUnixTimeMilliseconds());
         foreach (var entry in context.ChangeTracker.Entries<IHasTimestamps>())
         {
+            // Rows from sync bring the phone's times.
             if (entry.State == EntityState.Added)
             {
-                entry.Entity.CreatedAt = now;
-                entry.Entity.UpdatedAt = now;
+                if (entry.Entity.CreatedAt == default)
+                {
+                    entry.Entity.CreatedAt = now;
+                }
+
+                if (entry.Entity.UpdatedAt == default)
+                {
+                    entry.Entity.UpdatedAt = now;
+                }
             }
-            else if (entry.State == EntityState.Modified)
+            else if (entry.State == EntityState.Modified && !entry.Property(e => e.UpdatedAt).IsModified)
             {
                 entry.Entity.UpdatedAt = now;
             }

@@ -65,6 +65,11 @@ namespace MediApp.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
 
+                    b.Property<long>("SyncVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sync_version");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -96,6 +101,9 @@ namespace MediApp.Api.Data.Migrations
 
                     b.HasIndex("ProfileId", "StartsAt")
                         .HasDatabaseName("ix_appointments_profile_id_starts_at");
+
+                    b.HasIndex("ProfileId", "SyncVersion")
+                        .HasDatabaseName("ix_appointments_profile_id_sync_version");
 
                     b.ToTable("appointments", (string)null);
                 });
@@ -295,6 +303,11 @@ namespace MediApp.Api.Data.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("source");
 
+                    b.Property<long>("SyncVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sync_version");
+
                     b.HasKey("Id")
                         .HasName("pk_dose_events");
 
@@ -310,6 +323,9 @@ namespace MediApp.Api.Data.Migrations
 
                     b.HasIndex("ProfileId", "OccurredAt")
                         .HasDatabaseName("ix_dose_events_profile_id_occurred_at");
+
+                    b.HasIndex("ProfileId", "SyncVersion")
+                        .HasDatabaseName("ix_dose_events_profile_id_sync_version");
 
                     b.HasIndex(new[] { "ScheduleId", "ScheduledFor" }, "DoseLookup")
                         .HasDatabaseName("ix_dose_events_schedule_id_scheduled_for");
@@ -391,6 +407,11 @@ namespace MediApp.Api.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("strength");
 
+                    b.Property<long>("SyncVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sync_version");
+
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -398,8 +419,8 @@ namespace MediApp.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_medications");
 
-                    b.HasIndex("ProfileId")
-                        .HasDatabaseName("ix_medications_profile_id");
+                    b.HasIndex("ProfileId", "SyncVersion")
+                        .HasDatabaseName("ix_medications_profile_id_sync_version");
 
                     b.ToTable("medications", null, t =>
                         {
@@ -457,6 +478,11 @@ namespace MediApp.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("start_date");
 
+                    b.Property<long>("SyncVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sync_version");
+
                     b.Property<Instant>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -495,6 +521,11 @@ namespace MediApp.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("display_name");
+
+                    b.Property<long>("SyncVersion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sync_version");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()

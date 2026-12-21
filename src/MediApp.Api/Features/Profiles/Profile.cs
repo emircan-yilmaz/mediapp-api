@@ -16,6 +16,9 @@ public sealed class Profile : IHasTimestamps
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
     public Instant? DeletedAt { get; set; }
+
+    // Last number the sync triggers gave to this profile's rows.
+    public long SyncVersion { get; init; }
 }
 
 public sealed class ProfileConfiguration : IEntityTypeConfiguration<Profile>
@@ -27,6 +30,7 @@ public sealed class ProfileConfiguration : IEntityTypeConfiguration<Profile>
         builder.Property(p => p.TimeZone)
             .HasConversion(zone => zone.Id, id => DateTimeZoneProviders.Tzdb[id])
             .HasMaxLength(64);
+        builder.Property(p => p.SyncVersion).ValueGeneratedOnAddOrUpdate();
         builder.HasOne<AppUser>().WithOne().HasForeignKey<Profile>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

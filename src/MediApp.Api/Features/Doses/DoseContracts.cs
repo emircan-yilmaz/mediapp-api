@@ -14,24 +14,28 @@ public sealed record RecordDoseRequest(
     Guid? PreviousEventId,
     DoseEventSource Source = DoseEventSource.App) : IValidatableObject
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        Check(MedicationId, ScheduleId, ScheduledFor, Action, PreviousEventId);
+
+    internal static IEnumerable<ValidationResult> Check(
+        Guid medicationId, Guid? scheduleId, DateTimeOffset? scheduledFor, DoseAction action, Guid? previousEventId)
     {
-        if (MedicationId == Guid.Empty)
+        if (medicationId == Guid.Empty)
         {
             yield return new ValidationResult("MedicationId is required.", [nameof(MedicationId)]);
         }
 
-        if (ScheduledFor is not null && ScheduleId is null)
+        if (scheduledFor is not null && scheduleId is null)
         {
             yield return new ValidationResult("A planned dose needs its ScheduleId.", [nameof(ScheduleId)]);
         }
 
-        if (Action == DoseAction.Skipped && ScheduledFor is null)
+        if (action == DoseAction.Skipped && scheduledFor is null)
         {
             yield return new ValidationResult("Only planned doses can be skipped.", [nameof(ScheduledFor)]);
         }
 
-        if (Action == DoseAction.Undone && PreviousEventId is null)
+        if (action == DoseAction.Undone && previousEventId is null)
         {
             yield return new ValidationResult("An undo names the event it takes back.", [nameof(PreviousEventId)]);
         }

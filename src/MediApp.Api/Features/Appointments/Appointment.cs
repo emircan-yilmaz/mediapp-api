@@ -42,6 +42,7 @@ public sealed class Appointment : IHasTimestamps
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
     public Instant? DeletedAt { get; set; }
+    public long SyncVersion { get; init; }
 }
 
 public sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
@@ -61,6 +62,8 @@ public sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointm
                 .HasConversion(kind => kind.ToString().ToLowerInvariant(), value => Enum.Parse<ReminderKind>(value, true));
         });
         builder.HasIndex(a => new { a.ProfileId, a.StartsAt });
+        builder.Property(a => a.SyncVersion).ValueGeneratedOnAddOrUpdate();
+        builder.HasIndex(a => new { a.ProfileId, a.SyncVersion });
         builder.HasOne<Profile>().WithMany().HasForeignKey(a => a.ProfileId).OnDelete(DeleteBehavior.Cascade);
         builder.HasQueryFilter(SoftDelete.Filter, a => a.DeletedAt == null);
     }

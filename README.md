@@ -12,6 +12,7 @@ Built with .NET 10, ASP.NET Core, EF Core and PostgreSQL 18.
 - A calendar of planned doses with their state, next to the doses taken outside the plan
 - For medications taken when needed, like painkillers: the last dose, how many were taken in the last 24 hours and when the next one fits the limits the user entered
 - Appointments, single or as a series like weekly allergy shots. Each one in a series can be moved or deleted on its own
+- Sync for the apps: every change to a profile gets the next number, phones send their own changes and pull everything after the last number they saw. When two phones edit the same row, the later edit stays, and a deletion always wins
 
 The server doesn't send reminders. The phone sets them itself so they keep working without a connection; the server is there for backup, syncing between devices and, later on, sharing with family.
 

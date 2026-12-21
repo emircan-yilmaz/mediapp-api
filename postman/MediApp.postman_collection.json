@@ -90,6 +90,18 @@
     {
       "key": "movedTo",
       "value": ""
+    },
+    {
+      "key": "syncCursor",
+      "value": ""
+    },
+    {
+      "key": "phoneMedicationId",
+      "value": ""
+    },
+    {
+      "key": "phoneNow",
+      "value": ""
     }
   ],
   "item": [
@@ -1008,6 +1020,123 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/v1/profiles/{{profileId}}/appointments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sync",
+      "item": [
+        {
+          "name": "Changes since the start",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const changes = pm.response.json();",
+                  "pm.test(\"every table has rows\", () => [\"medications\", \"schedules\", \"doseEvents\", \"appointments\"].forEach(table => pm.expect(changes[table]).to.not.be.empty));",
+                  "pm.test(\"deleted rows are listed too\", () => pm.expect(changes.medications.some(m => m.deletedAt)).to.be.true);",
+                  "pm.test(\"the cursor moved\", () => pm.expect(changes.cursor).to.be.above(0));",
+                  "pm.collectionVariables.set(\"syncCursor\", changes.cursor);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/changes?after=0"
+          }
+        },
+        {
+          "name": "Nothing new after the cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const changes = pm.response.json();",
+                  "pm.test(\"no rows\", () => [\"medications\", \"schedules\", \"doseEvents\", \"appointments\"].forEach(table => pm.expect(changes[table]).to.be.empty));",
+                  "pm.test(\"the cursor stays\", () => pm.expect(changes.cursor).to.eql(Number(pm.collectionVariables.get(\"syncCursor\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/changes?after={{syncCursor}}"
+          }
+        },
+        {
+          "name": "Send a change from the phone",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"phoneMedicationId\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"phoneNow\", new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medications\": [\n    { \"id\": \"{{phoneMedicationId}}\", \"name\": \"D vitamini\", \"form\": \"drops\", \"createdAt\": \"{{phoneNow}}\", \"updatedAt\": \"{{phoneNow}}\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/changes"
+          }
+        },
+        {
+          "name": "The change comes back after the cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "const changes = pm.response.json();",
+                  "pm.test(\"only the phone's medication\", () => {",
+                  "    pm.expect(changes.medications).to.have.lengthOf(1);",
+                  "    pm.expect(changes.medications[0].id).to.eql(pm.collectionVariables.get(\"phoneMedicationId\"));",
+                  "    pm.expect(changes.medications[0].updatedAt).to.satisfy(t => new Date(t).toISOString() === pm.collectionVariables.get(\"phoneNow\"));",
+                  "});",
+                  "pm.test(\"the cursor moved on\", () => pm.expect(changes.cursor).to.be.above(Number(pm.collectionVariables.get(\"syncCursor\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/profiles/{{profileId}}/changes?after={{syncCursor}}"
           }
         }
       ]

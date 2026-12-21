@@ -149,6 +149,26 @@ Content-Type: application/json
 DELETE {{baseUrl}}/v1/appointments/{{appointment.response.body.$.id}}
 Authorization: Bearer {{token}}
 
+### Changes since the start, deleted rows included
+# @name changes
+GET {{baseUrl}}/v1/profiles/{{profileId}}/changes?after=0
+Authorization: Bearer {{token}}
+
+### Nothing new after the cursor
+GET {{baseUrl}}/v1/profiles/{{profileId}}/changes?after={{changes.response.body.$.cursor}}
+Authorization: Bearer {{token}}
+
+### Send a change from the phone (sending it again changes nothing)
+POST {{baseUrl}}/v1/profiles/{{profileId}}/changes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "medications": [
+    { "id": "0194a000-0000-7000-8000-000000000001", "name": "D vitamini", "form": "drops", "createdAt": "2026-12-21T10:00:00.000Z", "updatedAt": "2026-12-21T10:00:00.000Z" }
+  ]
+}
+
 ### Refresh (the refresh token from "Log in" stops working after this)
 # @name refresh
 POST {{baseUrl}}/v1/auth/refresh

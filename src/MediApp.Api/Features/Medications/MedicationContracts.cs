@@ -38,15 +38,17 @@ public sealed record ScheduleRequest(
     [StringLength(200)] string? Instructions,
     ScheduleRule Rule) : IValidatableObject
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) => Check(StartDate, EndDate, Rule);
+
+    internal static IEnumerable<ValidationResult> Check(DateOnly startDate, DateOnly? endDate, ScheduleRule? rule)
     {
-        if (EndDate < StartDate)
+        if (endDate < startDate)
         {
             yield return new ValidationResult("EndDate cannot be before StartDate.", [nameof(EndDate)]);
         }
 
         // A missing rule is already reported as a missing required value.
-        foreach (var error in Rule?.Validate() ?? [])
+        foreach (var error in rule?.Validate() ?? [])
         {
             yield return new ValidationResult(error, [nameof(Rule)]);
         }

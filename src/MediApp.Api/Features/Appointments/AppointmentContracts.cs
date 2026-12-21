@@ -12,23 +12,25 @@ public sealed record AppointmentRequest(
     [property: JsonRequired] DateTimeOffset StartsAt,
     [MaxLength(5)] IReadOnlyList<AppointmentReminder>? Reminders) : IValidatableObject
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) => Check(StartsAt, Reminders);
+
+    internal static IEnumerable<ValidationResult> Check(DateTimeOffset startsAt, IReadOnlyList<AppointmentReminder>? reminders)
     {
-        if (StartsAt.Year is < 2000 or > 2100)
+        if (startsAt.Year is < 2000 or > 2100)
         {
             yield return new ValidationResult("StartsAt must be between 2000 and 2100.", [nameof(StartsAt)]);
         }
 
-        if (Reminders is null)
+        if (reminders is null)
         {
             yield break;
         }
 
-        if (Reminders.Any(r => r is null))
+        if (reminders.Any(r => r is null))
         {
             yield return new ValidationResult("Reminders must not be null.", [nameof(Reminders)]);
         }
-        else if (Reminders.Distinct().Count() != Reminders.Count)
+        else if (reminders.Distinct().Count() != reminders.Count)
         {
             yield return new ValidationResult("Reminders must not repeat.", [nameof(Reminders)]);
         }

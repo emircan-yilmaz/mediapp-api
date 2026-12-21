@@ -22,6 +22,7 @@ public sealed class Schedule : IHasTimestamps
     public Instant CreatedAt { get; set; }
     public Instant UpdatedAt { get; set; }
     public Instant? DeletedAt { get; set; }
+    public long SyncVersion { get; init; }
 
     public ScheduleDefinition ToDefinition() => new(StartDate, EndDate, Rule);
 }
@@ -47,6 +48,7 @@ public sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
         builder.Property(s => s.Rule)
             .HasConversion(rule => ScheduleRuleJson.Serialize(rule), json => ScheduleRuleJson.Deserialize(json), RuleComparer)
             .HasColumnType("jsonb");
+        builder.Property(s => s.SyncVersion).ValueGeneratedOnAddOrUpdate();
         builder.HasQueryFilter(SoftDelete.Filter, s => s.DeletedAt == null);
     }
 }

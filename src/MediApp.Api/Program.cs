@@ -5,6 +5,7 @@ using MediApp.Api.Features.Auth;
 using MediApp.Api.Features.Calendar;
 using MediApp.Api.Features.Doses;
 using MediApp.Api.Features.Profiles;
+using MediApp.Api.Features.Sync;
 using MediApp.Scheduling;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using NodaTime;
@@ -31,6 +32,7 @@ builder.Services.AddScoped<DoseHistoryService>();
 builder.Services.AddScoped<DoseRecordingService>();
 builder.Services.AddScoped<CalendarService>();
 builder.Services.AddScoped<AppointmentSeriesService>();
+builder.Services.AddScoped<SyncService>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 
