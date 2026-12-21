@@ -42,6 +42,11 @@ public sealed record ScheduleRequest(
 
     internal static IEnumerable<ValidationResult> Check(DateOnly startDate, DateOnly? endDate, ScheduleRule? rule)
     {
+        if (startDate.Year is < 2000 or > 2100)
+        {
+            yield return new ValidationResult("StartDate must be between 2000 and 2100.", [nameof(StartDate)]);
+        }
+
         if (endDate < startDate)
         {
             yield return new ValidationResult("EndDate cannot be before StartDate.", [nameof(EndDate)]);

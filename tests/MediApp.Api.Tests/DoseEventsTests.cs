@@ -164,6 +164,7 @@ public sealed class DoseEventsTests(ApiFactory factory)
             new { medicationId, action = "skipped" },
             new { medicationId, scheduleId, scheduledFor = Morning },
             new { medicationId, scheduleId, scheduledFor = Morning, action = "taken", occurredAt = "2099-01-01T08:00:00+03:00" },
+            new { medicationId, scheduleId, scheduledFor = "9999-12-31T09:00:00+03:00", action = "taken" },
         ];
 
         foreach (var mark in marks)

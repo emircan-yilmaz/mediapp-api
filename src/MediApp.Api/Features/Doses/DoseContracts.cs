@@ -25,6 +25,11 @@ public sealed record RecordDoseRequest(
             yield return new ValidationResult("MedicationId is required.", [nameof(MedicationId)]);
         }
 
+        if (scheduledFor is { Year: < 2000 or > 2100 })
+        {
+            yield return new ValidationResult("ScheduledFor must be between 2000 and 2100.", [nameof(ScheduledFor)]);
+        }
+
         if (scheduledFor is not null && scheduleId is null)
         {
             yield return new ValidationResult("A planned dose needs its ScheduleId.", [nameof(ScheduleId)]);

@@ -107,6 +107,7 @@ public sealed class MedicationsTests(ApiFactory factory)
     [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "asNeeded" } }] }""")]
     [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "2026-12-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "interval", "everyHours": 8, "shiftOnLateDose": false } }] }""")]
     [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "2026-12-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "times": ["08:00"] } }] }""")]
+    [InlineData("""{ "name": "Parol", "form": "tablet", "schedules": [{ "startDate": "0001-01-01", "doseAmount": 1, "doseUnit": "tablet", "rule": { "kind": "daily", "times": ["08:00"] } }] }""")]
     public async Task Create_rejects_missing_and_unusable_fields(string request)
     {
         var (client, profileId) = await TestAccounts.SignUpAsync(factory);
@@ -226,7 +227,8 @@ public sealed class MedicationsTests(ApiFactory factory)
     [InlineData("from=2026-12-07&to=2026-12-01")]
     [InlineData("from=2026-01-01&to=2026-12-31")]
     [InlineData("from=2026-12-01")]
-    public async Task Calendar_rejects_reversed_long_or_missing_ranges(string query)
+    [InlineData("from=9999-12-31&to=9999-12-31")]
+    public async Task Calendar_rejects_reversed_long_missing_or_far_off_ranges(string query)
     {
         var (client, profileId) = await TestAccounts.SignUpAsync(factory);
 
