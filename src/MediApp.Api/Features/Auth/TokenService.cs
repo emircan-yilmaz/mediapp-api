@@ -9,6 +9,8 @@ namespace MediApp.Api.Features.Auth;
 
 public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options, IClock clock)
 {
+    private static readonly Duration RetryWindow = Duration.FromMinutes(1);
+
     private readonly JwtOptions _options = options.Value;
 
     public async Task<AuthResponse> StartSessionAsync(AppUser user, CancellationToken ct)
@@ -29,11 +31,21 @@ public sealed class TokenService(AppDbContext db, IOptions<JwtOptions> options, 
         }
 
         var now = clock.GetCurrentInstant();
-        if (current.RevokedAt is not null)
+        if (current.RevokedAt is { } revokedAt)
         {
-            // A replaced token came back, maybe a stolen copy. End the whole session.
-            await RevokeFamilyAsync(current.FamilyId, now, ct);
-            return null;
+            // A retry whose answer got lost: the unused replacement is replaced instead.
+            var replacement = now - revokedAt < RetryWindow
+                ? await db.RefreshTokens.SingleOrDefaultAsync(
+                    t => t.FamilyId == current.FamilyId && t.RevokedAt == null && t.CreatedAt == revokedAt, ct)
+                : null;
+            if (replacement is null)
+            {
+                // A replaced token came back, maybe a stolen copy. End the whole session.
+                await RevokeFamilyAsync(current.FamilyId, now, ct);
+                return null;
+            }
+
+            current = replacement;
         }
 
         if (current.ExpiresAt <= now)

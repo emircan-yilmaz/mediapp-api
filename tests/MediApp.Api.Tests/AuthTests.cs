@@ -5,6 +5,8 @@ using MediApp.Api.Features.Auth;
 using MediApp.Api.Features.Me;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NodaTime;
 
 namespace MediApp.Api.Tests;
 
@@ -88,17 +90,47 @@ public sealed class AuthTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Refresh_replaces_the_token_and_reuse_ends_the_session()
+    public async Task Refresh_replaces_the_token_and_reuse_after_the_next_refresh_ends_the_session()
     {
         var first = await RegisterAsync(NewRegistration());
+        var second = await ReadTokensAsync(await RefreshAsync(first.RefreshToken));
+        var third = await ReadTokensAsync(await RefreshAsync(second.RefreshToken));
 
-        var refreshed = await RefreshAsync(first.RefreshToken);
-        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
-        var second = (await refreshed.Content.ReadFromJsonAsync<AuthResponse>(Ct))!;
-
-        // The replaced token coming back looks like theft: it fails, and so does the token that replaced it.
+        // The first token coming back after its replacement was used looks like theft: it fails, and so does the latest.
         Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(first.RefreshToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(second.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(third.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_refresh_retried_within_a_minute_gets_a_new_pair()
+    {
+        var first = await RegisterAsync(NewRegistration());
+        await ReadTokensAsync(await RefreshAsync(first.RefreshToken));
+
+        // The answer above never reached the phone, so it sends the first token again.
+        var retried = await ReadTokensAsync(await RefreshAsync(first.RefreshToken));
+
+        Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(retried.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_replaced_token_coming_back_after_a_minute_ends_the_session()
+    {
+        var clock = new ShiftedClock();
+        await using var app = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<IClock>(clock)));
+        var client = app.CreateClient();
+        var registered = await client.PostAsJsonAsync("/v1/auth/register", NewRegistration(), Ct);
+        var first = (await registered.Content.ReadFromJsonAsync<AuthResponse>(Ct))!;
+        var second = await ReadTokensAsync(await client.PostAsJsonAsync("/v1/auth/refresh", new RefreshRequest(first.RefreshToken), Ct));
+
+        clock.Shift = Duration.FromMinutes(2);
+        var late = await client.PostAsJsonAsync("/v1/auth/refresh", new RefreshRequest(first.RefreshToken), Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, late.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await client.PostAsJsonAsync("/v1/auth/refresh", new RefreshRequest(second.RefreshToken), Ct)).StatusCode);
     }
 
     [Fact]
@@ -143,6 +175,19 @@ public sealed class AuthTests(ApiFactory factory)
 
     private Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
         _client.PostAsJsonAsync("/v1/auth/refresh", new RefreshRequest(refreshToken), Ct);
+
+    private static async Task<AuthResponse> ReadTokensAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<AuthResponse>(Ct))!;
+    }
+
+    private sealed class ShiftedClock : IClock
+    {
+        public Duration Shift { get; set; }
+
+        public Instant GetCurrentInstant() => SystemClock.Instance.GetCurrentInstant() + Shift;
+    }
 
     private async Task<MeResponse> GetMeAsync(string accessToken)
     {
