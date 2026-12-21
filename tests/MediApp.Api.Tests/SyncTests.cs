@@ -328,6 +328,22 @@ public sealed class SyncTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Deleting_an_account_takes_its_profile_and_dose_events_with_it()
+    {
+        var (client, profileId) = await TestAccounts.SignUpAsync(factory);
+        var medicationId = await CreateAsync(client, $"/v1/profiles/{profileId}/medications", Augmentin);
+        await CreateAsync(client, $"/v1/profiles/{profileId}/dose-events", $$"""{ "medicationId": "{{medicationId}}", "action": "taken" }""");
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var userId = await db.Profiles.Where(p => p.Id == profileId).Select(p => p.UserId).SingleAsync(Ct);
+        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(Ct);
+
+        Assert.False(await db.Profiles.AnyAsync(p => p.Id == profileId, Ct));
+        Assert.False(await db.DoseEvents.AnyAsync(e => e.ProfileId == profileId, Ct));
+    }
+
+    [Fact]
     public async Task A_write_to_a_profile_waits_until_the_one_before_commits()
     {
         var (_, profileId) = await TestAccounts.SignUpAsync(factory);
